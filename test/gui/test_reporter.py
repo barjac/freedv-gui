@@ -219,7 +219,8 @@ def column_titles(app, shown_only=True):
 
 
 def filtered_columns(app):
-    """The titles of the columns marked with an icon as in the Quick Filter."""
+    """The titles of the columns marked with an icon as in the Quick Filter or
+    the Saved Filter that's on."""
     return [column["title"] for column in app.columns(LIST) if column["id"] <= LAST_UPDATE and column.get("icon")]
 
 
@@ -2357,13 +2358,14 @@ def test_filter_sets():
                             list(saved_filters(app)), "Menu from clicking the Filter button")
                 check_filter_button(app, "Filter", on=False)
 
-                # Choosing one turns it on. (No column's marked: that's for
-                # Quick Filters.)
+                # Choosing one turns it on, and marks its columns.
                 choose_filter(app, EXAMPLE_FILTERS["NoRX"])
                 wait_for_callsigns(app, ["K1ABC", "W6XYZ"])
                 check_filter_button(app, "Filter", on=True)
                 check_equal(is_chosen(app, EXAMPLE_FILTERS["NoRX"]), True, "NoRX chosen")
                 check("Status" in column_titles(app), "Columns: %r" % column_titles(app))
+                check_equal(filtered_columns(app), ["Status"], "Columns in NoRX")
+                check_heading_tooltips(app, {"Status": "Saved Filter \"NoRX\": is not RX Only"})
                 tooltip = app.get("reporter.btnFilter")["tooltip"]
                 check(tooltip.startswith("NoRX: Hide RX-only stations\n"), "Filter button's tooltip: %r" % tooltip)
                 for item in ["Edit", "Delete", "Export..."]:
@@ -2381,6 +2383,7 @@ def test_filter_sets():
                 wait_for_callsigns(app, everyone)
                 check_filter_button(app, "Filter", on=False)
                 check_equal(is_chosen(app, EXAMPLE_FILTERS["Near"]), True, "Near chosen when off")
+                check_equal(filtered_columns(app), [], "Filtered columns when off")
                 app.click("reporter.btnFilter")
                 wait_for_callsigns(app, ["W6XYZ"])
 
@@ -2435,7 +2438,8 @@ def test_filter_sets():
                 open_reporter(app)
                 wait_for_callsigns(app, ["K1ABC", "W6XYZ"])
                 check_editing(app, None)
-                check_equal(filtered_columns(app), [], "Columns in the Quick Filter")
+                check_equal(filtered_columns(app), ["Status"], "Filtered columns")
+                check_heading_tooltips(app, {"Status": "Saved Filter \"NoRX\": is not RX Only"})
                 check_filter_button(app, "Filter", on=True)
                 check_equal(is_chosen(app, EXAMPLE_FILTERS["NoRX"]), True, "NoRX chosen")
                 app.click("reporter.btnFilter")
@@ -2742,7 +2746,8 @@ def test_filter_editing():
             check_filter_button(app, "Filter", on=True)
             check_equal(is_chosen(app, uk_dx), True, "The new filter chosen")
             check_equal(callsigns(app), ["K1ABC", "W6XYZ"], "Callsigns listed once saved")
-            check_equal(filtered_columns(app), [], "Columns in the Quick Filter once saved")
+            check_equal(filtered_columns(app), ["km"], "Filtered columns once saved")
+            check_heading_tooltips(app, {"km": "Saved Filter \"UK & DX\": less than 5000km"})
             check_equal(saving_enabled(), False, "Save enabled with only a Saved Filter")
 
             # With a Quick Filter on top of it, both are saved, as one; of two
@@ -2750,6 +2755,9 @@ def test_filter_editing():
             quick_filter(app, DISTANCE, "<  (Less than)", "4500")
             quick_filter(app, CALLSIGN, "Is not", "k1abc")
             wait_for_callsigns(app, ["W6XYZ"])
+            check_heading_tooltips(app, {
+                "Callsign": "Quick Filter: is not K1ABC",
+                "km": "Quick Filter: less than 4500km\nSaved Filter \"UK & DX\": less than 5000km"})
             open_save_filter(app)
             check_equal(saved_conditions(app), ["Distance less than 4500km", "Callsign is not K1ABC"], "Conditions")
             check_equal(label(app, "saveFilter.note"),
@@ -2788,7 +2796,8 @@ def test_filter_editing():
             wait_for_callsigns(app, ["K1ABC", "W6XYZ"])
             check_editing(app, None)
             check_filter_button(app, "Filter", on=True)
-            check_equal(filtered_columns(app), [], "Columns in the Quick Filter after cancelling")
+            check_equal(filtered_columns(app), ["km"], "Filtered columns after cancelling")
+            check_heading_tooltips(app, {"km": "Saved Filter \"UK & DX\": less than 5000km"})
 
             # Changing a setting, or closing the window, meanwhile doesn't stop
             # it, nor does removing everything, though that can't be saved.

@@ -254,7 +254,13 @@ void FreeDVReporterDialog::createColumn_(int col, bool visible)
 
 namespace
 {
-wxBitmapBundle filterIcon(bool on); // (below)
+// A funnel for the headings of the columns that are filtered, and for the
+// Quick Filter's button. What it's filled with is for the Quick Filter: the
+// Filter button's amber or, while that's off (or, on the button, there's
+// none), grey. A wide blue outline is for the Saved Filter, so that a column
+// in both shows both.
+enum class FunnelFill { NONE, AMBER, GREY };
+wxBitmapBundle filterIcon(FunnelFill fill, bool savedFilter = false); // (below)
 }
 
 FreeDVReporterDialog::FreeDVReporterDialog(wxWindow* parent, wxWindowID id, const wxString& title, const wxPoint& pos, const wxSize& size, long style) 
@@ -453,7 +459,7 @@ FreeDVReporterDialog::FreeDVReporterDialog(wxWindow* parent, wxWindowID id, cons
 
     // The Quick Filter's on/off: the same funnel as its columns' headings.
     m_quickFilterToggle = new wxToggleButton(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-    m_quickFilterToggle->SetBitmap(filterIcon(false));
+    m_quickFilterToggle->SetBitmap(filterIcon(FunnelFill::GREY));
     bandFilterSizer->Add(m_quickFilterToggle, 0, static_cast<int>(wxALL) | wxALIGN_LEFT | static_cast<int>(wxALIGN_CENTER_VERTICAL), 2);
     m_quickFilterToggle->Bind(wxEVT_TOGGLEBUTTON, &FreeDVReporterDialog::OnQuickFilterToggle, this);
     
@@ -1879,6 +1885,7 @@ void FreeDVReporterDialog::useFilter_(wxString const& name, bool on)
     config.freedvReporterSavedFilterEnabled = chosenFilterOn_;
     model->setSavedFilterConditions(chosenFilterOn_ ? filter->conditions : ReporterFilter::Conditions());
 
+    updateColumnFilterIndicators_();
     updateFilterMenus_();
     updateFilterToggle_();
     model->refreshAllRows();
@@ -2083,7 +2090,7 @@ void FreeDVReporterDialog::updateFilterToggle_()
     {
         // (Set only when it changes: on GTK, setting it redraws the button.)
         quickFilterIconAmber_ = !quickFilter.empty();
-        m_quickFilterToggle->SetBitmap(filterIcon(quickFilterIconAmber_));
+        m_quickFilterToggle->SetBitmap(filterIcon(quickFilterIconAmber_ ? FunnelFill::AMBER : FunnelFill::GREY));
     }
     m_quickFilterToggle->SetValue(quickOn);
     m_quickFilterToggle->SetBackgroundColour(quickOn ? AMBER : wxNullColour);
@@ -2394,11 +2401,9 @@ void FreeDVReporterDialog::OnRestoreExampleFilters(wxCommandEvent&)
 namespace
 {
 
-// A funnel, in the Filter button's amber, for the headings of the columns in
-// the Quick Filter and its on/off button; grey on the headings while it's
-// off, and on the button while there's no Quick Filter. It's drawn rather than loaded so that it's sharp at any scale; the
-// dark outline keeps it clear on a light background.
-wxBitmap drawFilterIcon(int size, bool on)
+// It's drawn rather than loaded so that it's sharp at any scale. Without the
+// blue, a thin dark outline keeps it clear on a light background.
+wxBitmap drawFilterIcon(int size, FunnelFill fill, bool savedFilter)
 {
     wxImage image(size, size);
     image.InitAlpha();
@@ -2417,9 +2422,24 @@ wxBitmap drawFilterIcon(int size, bool on)
         funnel.AddLineToPoint(0.40 * s, 0.98 * s);
         funnel.AddLineToPoint(0.40 * s, 0.52 * s);
         funnel.CloseSubpath();
-        gc->SetBrush(wxBrush(on ? wxColour(255, 191, 0) : wxColour(176, 176, 176)));
-        gc->SetPen(wxPen(on ? wxColour(122, 90, 0) : wxColour(96, 96, 96), std::max(1.0, s / 14.0)));
-        gc->DrawPath(funnel);
+
+        bool amber = fill == FunnelFill::AMBER;
+        if (savedFilter)
+        {
+            // (Wider under a fill, as that then covers its inner half.)
+            gc->SetPen(wxPen(wxColour(30, 120, 230), wxRound(s / (fill == FunnelFill::NONE ? 7.0 : 4.5))));
+            gc->StrokePath(funnel);
+            gc->SetPen(*wxTRANSPARENT_PEN);
+        }
+        else
+        {
+            gc->SetPen(wxPen(amber ? wxColour(122, 90, 0) : wxColour(96, 96, 96), std::max(1.0, s / 14.0)));
+        }
+        if (fill != FunnelFill::NONE)
+        {
+            gc->SetBrush(wxBrush(amber ? wxColour(255, 191, 0) : wxColour(176, 176, 176)));
+            gc->DrawPath(funnel);
+        }
     }
     gc.reset(); // (the image is only written to when it's done with)
     return wxBitmap(image);
@@ -2428,14 +2448,17 @@ wxBitmap drawFilterIcon(int size, bool on)
 // About the height of a heading's text, at 1x.
 constexpr int FILTER_ICON_SIZE = 14;
 
-wxBitmapBundle filterIcon(bool on)
+wxBitmapBundle filterIcon(FunnelFill fill, bool savedFilter)
 {
-    // (At 2x too, for high-DPI screens.)
-    static wxBitmapBundle onIcon =
-        wxBitmapBundle::FromBitmaps(drawFilterIcon(FILTER_ICON_SIZE, true), drawFilterIcon(2 * FILTER_ICON_SIZE, true));
-    static wxBitmapBundle offIcon =
-        wxBitmapBundle::FromBitmaps(drawFilterIcon(FILTER_ICON_SIZE, false), drawFilterIcon(2 * FILTER_ICON_SIZE, false));
-    return on ? onIcon : offIcon;
+    static std::map<std::pair<FunnelFill, bool>, wxBitmapBundle> icons;
+    auto& icon = icons[{fill, savedFilter}];
+    if (!icon.IsOk())
+    {
+        // (At 2x too, for high-DPI screens.)
+        icon = wxBitmapBundle::FromBitmaps(drawFilterIcon(FILTER_ICON_SIZE, fill, savedFilter),
+                                           drawFilterIcon(2 * FILTER_ICON_SIZE, fill, savedFilter));
+    }
+    return icon;
 }
 
 } // namespace
@@ -2445,17 +2468,11 @@ void FreeDVReporterDialog::updateColumnFilterIndicators_()
     FreeDVReporterDataModel* model = static_cast<FreeDVReporterDataModel*>(spotsDataModel_.get());
     if (!model) return;
 
-    for (unsigned int index = 0; index < m_listSpots->GetColumnCount(); index++)
-    {
-        auto column = m_listSpots->GetColumn(index);
-        if (column == nullptr) continue;
-        int col = (int)column->GetModelColumn();
-        if (col >= NUM_COLS) continue;
-
-        // What this column's part of the Quick Filter is, in words, e.g.
-        // "less than 1000km, more than 500km".
+    // What a column's part of a filter is, in words, e.g. "less than 1000km,
+    // more than 500km".
+    auto describe = [](ReporterFilter::Conditions const& filter, int col) {
         wxString conditions;
-        for (auto& condition : model->getQuickFilterConditions())
+        for (auto& condition : filter)
         {
             if ((int)ReporterFilter::ColumnOf(condition.field) != col) continue;
             if (!conditions.IsEmpty()) conditions += ", ";
@@ -2463,17 +2480,32 @@ void FreeDVReporterDialog::updateColumnFilterIndicators_()
             conditions += condition.field == ReporterFilter::Field::IDLE ?
                 wxString::Format(_("idle %s"), describeCondition_(condition)) : describeCondition_(condition);
         }
-        bool hasFilter = !conditions.IsEmpty();
-        bool on = model->isQuickFilterOn();
+        return conditions;
+    };
+    auto savedFilter = activeSavedFilterConditions_(); // (none while it's off)
+    bool on = model->isQuickFilterOn();
+
+    for (unsigned int index = 0; index < m_listSpots->GetColumnCount(); index++)
+    {
+        auto column = m_listSpots->GetColumn(index);
+        if (column == nullptr) continue;
+        int col = (int)column->GetModelColumn();
+        if (col >= NUM_COLS) continue;
+
+        wxString quickConditions = describe(model->getQuickFilterConditions(), col);
+        wxString savedConditions = describe(savedFilter, col);
+        bool isSaved = !savedConditions.IsEmpty();
+        bool hasFilter = isSaved || !quickConditions.IsEmpty();
+        FunnelFill fill = quickConditions.IsEmpty() ? FunnelFill::NONE : (on ? FunnelFill::AMBER : FunnelFill::GREY);
 
         // (Set only when it changes: on GTK, setting it redraws the heading.)
         // (Which funnel is remembered: the heading only says if there's one.)
-        int icon = !hasFilter ? 0 : (on ? 1 : 2);
+        int icon = 2 * (int)fill + (isSaved ? 1 : 0);
 #if defined(__WXOSX__)
         // wxDataViewColumn::SetBitmap() would replace the title here, so
         // the icon goes after it natively. Every time: a SetTitle() (the
         // units ones before this is called) drops it.
-        SetColumnHeaderIcon(column, hasFilter ? filterIcon(on) : wxBitmapBundle());
+        SetColumnHeaderIcon(column, hasFilter ? filterIcon(fill, isSaved) : wxBitmapBundle());
         auto shownBefore = columnFilterIcon_.find(col);
         bool widthChanges = (shownBefore == columnFilterIcon_.end() ? 0 : shownBefore->second) == 0 ? icon != 0 : icon == 0;
         columnFilterIcon_[col] = icon;
@@ -2489,17 +2521,23 @@ void FreeDVReporterDialog::updateColumnFilterIndicators_()
             : column->GetBitmapBundle().IsOk();
         if (change)
         {
-            column->SetBitmap(hasFilter ? filterIcon(on) : wxBitmapBundle());
+            column->SetBitmap(hasFilter ? filterIcon(fill, isSaved) : wxBitmapBundle());
             columnFilterIcon_[col] = icon;
         }
 #endif // defined(__WXOSX__)
 
         wxString tip;
-        if (hasFilter)
+        if (!quickConditions.IsEmpty())
         {
             // TRANSLATORS: %s is what a column's filtered by, e.g. "less than 1000km".
-            tip = on ? wxString::Format(_("Quick Filter: %s"), conditions)
-                     : wxString::Format(_("Quick Filter (off): %s"), conditions);
+            tip = on ? wxString::Format(_("Quick Filter: %s"), quickConditions)
+                     : wxString::Format(_("Quick Filter (off): %s"), quickConditions);
+        }
+        if (isSaved)
+        {
+            if (!tip.IsEmpty()) tip += "\n";
+            // TRANSLATORS: the filter's name, then what it filters a column by, e.g. "less than 1000km".
+            tip += wxString::Format(_("Saved Filter \"%s\": %s"), chosenFilter_, savedConditions);
         }
         SetColumnHeaderTooltip(column, tip);
     }

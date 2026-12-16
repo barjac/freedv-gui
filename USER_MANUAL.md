@@ -502,6 +502,8 @@ FreeDV remembers both, and whether each was on, for next time.
   in use, a normal click on the button opens the list too.
 * **Turning it off and on:** click the **Filter** button. It's amber while the filter is on. Hover over it to see which
   filter it is.
+* **Seeing what it filters:** while it's on, the headings of its columns show a funnel with a blue outline. On Linux,
+  hovering over such a heading shows what it's filtered by.
 * **Making one:** set a Quick Filter (see below) so that the list shows the stations you want, then choose Manage
   Filters->Save filter as..., also in every column heading's menu, and give it a name (and a description, if you like).
   It's turned on in place of the Quick Filter, so the list stays the same. If a Saved Filter was on as well, the new
@@ -539,8 +541,8 @@ type the value shows how many stations it would leave, so a 0 shows straight awa
 
 While there's a Quick Filter:
 
-* The headings of its columns show an amber funnel. On Linux, hovering over such a heading shows what it's filtered
-  by.
+* The headings of its columns show an amber funnel, which also has the blue outline if the Saved Filter that's on
+  filters that column too. On Linux, hovering over such a heading shows what it's filtered by.
 * **Turning it off and on:** click the funnel button next to the Filter button. It's amber while the Quick Filter
   is on. Off, every station shows again but the Quick Filter is kept, and its headings' funnels turn grey, so you
   can briefly see what it's hiding. Changing it from a heading turns it back on.
