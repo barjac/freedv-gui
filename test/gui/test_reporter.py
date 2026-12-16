@@ -767,7 +767,7 @@ def test_column_filters():
                 app.set_value("reporter.cbBandFilter", "All")
                 wait_for_callsigns(app, everyone)
 
-                # A Quick Filter left on when FreeDV quits is gone the next time.
+                # A Quick Filter left on when FreeDV quits is there the next time.
                 set_filter(app, DISTANCE, ">= (Greater or equal to)", "4000", existing="")
                 wait_for_callsigns(app, ["VK5DGR", "K1ABC"])
                 app.click("reporter.btnClose")
@@ -776,10 +776,32 @@ def test_column_filters():
 
             with freedvtest.start(config=config) as app:
                 open_reporter(app)
-                wait_for_callsigns(app, everyone)
-                check(filtered_columns(app) == [], "A column is marked as filtered: %r" % filtered_columns(app))
-                check_heading_tooltips(app, {})
+                wait_for_callsigns(app, ["VK5DGR", "K1ABC"])
+                check_equal(filtered_columns(app), ["km"], "Columns in the Quick Filter after restarting")
+                check_heading_tooltips(app, {"km": "Quick Filter: at least 4000km"})
                 check_filter_button(app, "Filter", on=False, enabled=False)
+                check_quick_button(app, on=True)
+
+                # So is one that's off, and then there being none.
+                app.click("reporter.btnQuickFilter")
+                wait_for_callsigns(app, everyone)
+                quit_and_check_log(app)
+            with freedvtest.start(config=config) as app:
+                open_reporter(app)
+                wait_for_callsigns(app, everyone)
+                check_quick_button(app, on=False)
+                check_equal(filtered_columns(app), ["km"], "Columns in the Quick Filter after restarting")
+                app.click("reporter.btnQuickFilter")
+                wait_for_callsigns(app, ["VK5DGR", "K1ABC"])
+                clear_quick_filter(app)
+                wait_for_callsigns(app, everyone)
+                quit_and_check_log(app)
+            with freedvtest.start(config=config) as app:
+                open_reporter(app)
+                wait_for_callsigns(app, everyone)
+                check_equal(filtered_columns(app), [], "Columns in the Quick Filter after clearing it")
+                check_heading_tooltips(app, {})
+                check_quick_button(app, on=False, enabled=False)
                 quit_and_check_log(app)
     finally:
         shutil.rmtree(config_dir, ignore_errors=True)
@@ -2383,12 +2405,19 @@ def test_filter_sets():
                 clear_quick_filter(app)
                 wait_for_callsigns(app, ["K1ABC", "W6XYZ"])
                 check_filter_button(app, "Filter", on=True)
+
+                # Quitting halfway through editing it changes nothing.
+                app.menu("Manage Filters/Edit", window="reporter")
+                quick_filter(app, CALLSIGN, "Is", "W6XYZ")
+                wait_for_callsigns(app, ["W6XYZ"])
                 quit_and_check_log(app)
 
             # The next time, it's as it was left.
             with freedvtest.start(config=config) as app:
                 open_reporter(app)
                 wait_for_callsigns(app, ["K1ABC", "W6XYZ"])
+                check_editing(app, None)
+                check_equal(filtered_columns(app), [], "Columns in the Quick Filter")
                 check_filter_button(app, "Filter", on=True)
                 check_equal(is_chosen(app, EXAMPLE_FILTERS["NoRX"]), True, "NoRX chosen")
                 app.click("reporter.btnFilter")

@@ -290,6 +290,7 @@ FreeDVReporterDialog::FreeDVReporterDialog(wxWindow* parent, wxWindowID id, cons
     // Associate data model.
     spotsDataModel_ = new FreeDVReporterDataModel(this);
     loadFilters_();
+    loadQuickFilter_();
     m_listSpots->AssociateModel(spotsDataModel_.get());
 
     {
@@ -1917,11 +1918,52 @@ void FreeDVReporterDialog::setQuickFilter_(ReporterFilter::Conditions const& con
     FreeDVReporterDataModel* model = static_cast<FreeDVReporterDataModel*>(spotsDataModel_.get());
     model->setQuickFilterConditions(conditions);
     model->setQuickFilterOn(true);
+    storeQuickFilter_();
 
     updateColumnFilterIndicators_();
     updateFilterMenus_();
     updateFilterToggle_();
     model->refreshAllRows();
+}
+
+void FreeDVReporterDialog::loadQuickFilter_()
+{
+    auto& config = wxGetApp().appConfiguration.reportingConfiguration;
+    ReporterFilter::Conditions conditions;
+    for (auto& text : config.freedvReporterQuickFilterConditions.get())
+    {
+        ReporterFilter::Condition condition;
+        if (ReporterFilter::Parse(text, condition) && ReporterFilter::IsUsable(condition))
+        {
+            conditions.push_back(condition);
+        }
+        else
+        {
+            log_warn("Quick Filter condition that this version can't use: %s", (const char*)text.ToUTF8());
+        }
+    }
+
+    // (The Saved Filter's file may have been changed since: that wins.)
+    if (ReporterFilter::Conflict(activeSavedFilterConditions_(), conditions)) conditions.clear();
+
+    FreeDVReporterDataModel* model = static_cast<FreeDVReporterDataModel*>(spotsDataModel_.get());
+    model->setQuickFilterConditions(conditions);
+    model->setQuickFilterOn(config.freedvReporterQuickFilterEnabled);
+}
+
+void FreeDVReporterDialog::storeQuickFilter_()
+{
+    if (isEditing_()) return;
+
+    FreeDVReporterDataModel* model = static_cast<FreeDVReporterDataModel*>(spotsDataModel_.get());
+    auto& config = wxGetApp().appConfiguration.reportingConfiguration;
+    std::vector<wxString> conditions;
+    for (auto& condition : model->getQuickFilterConditions())
+    {
+        conditions.push_back(ReporterFilter::Serialize(condition));
+    }
+    config.freedvReporterQuickFilterConditions = conditions;
+    config.freedvReporterQuickFilterEnabled = model->isQuickFilterOn();
 }
 
 void FreeDVReporterDialog::rebuildFilterMenu_()
@@ -1979,6 +2021,7 @@ void FreeDVReporterDialog::setQuickFilterOn_(bool on)
     }
 
     model->setQuickFilterOn(on);
+    storeQuickFilter_();
     updateColumnFilterIndicators_();
     updateFilterMenus_();
     updateFilterToggle_();

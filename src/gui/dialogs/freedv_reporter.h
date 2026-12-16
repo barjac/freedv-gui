@@ -599,6 +599,11 @@ class FreeDVReporterDialog : public wxFrame
         void setQuickFilter_(ReporterFilter::Conditions const& conditions);
         void setQuickFilterOn_(bool on);
 
+        // The Quick Filter as it was left the last time, and keeping it for
+        // the next (unless it's a Saved Filter being edited).
+        void loadQuickFilter_();
+        void storeQuickFilter_();
+
         // Turns a Saved Filter on from the Filter menu or the footer button,
         // clearing a Quick Filter that conflicts with it.
         void turnOnFilter_(wxString const& name);

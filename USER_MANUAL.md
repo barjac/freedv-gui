@@ -488,10 +488,12 @@ of receipt (i.e. the most recently received callsign will appear at the top of t
 As well as by band (the drop-down list at the bottom of the window), the FreeDV Reporter window can list only the
 stations that match a filter. There are two kinds, which can be used on their own or together:
 
-* A **Saved Filter** is permanent: it has a name, and is kept between runs of FreeDV until you delete it. One can
-  be in use at a time; FreeDV remembers which, and whether it was on, for next time.
-* A **Quick Filter** lasts only for the current session. It's for one-off use, such as finding a callsign, never
-  changes a Saved Filter, and is gone when FreeDV closes.
+* A **Saved Filter** has a name, so you can keep several and choose between them. It's kept until you delete it. One
+  can be in use at a time.
+* A **Quick Filter** is set from the column headings, for example to find a callsign or show only one mode. There's
+  only ever one, and it never changes a Saved Filter.
+
+FreeDV remembers both, and whether each was on, for next time.
 
 ### Saved Filters
 
@@ -519,7 +521,7 @@ doesn't move existing ones).
 
 ### Quick Filters
 
-A Quick Filter lasts until FreeDV closes; it isn't kept for next time. To keep it, save it as a Saved Filter (see above).
+A Quick Filter lasts until you change or clear it. To come back to it later, save it as a Saved Filter (see above).
 
 Right-click a column's heading and choose a comparison. Repeat this on the same column or others to narrow the list
 further, e.g. to a range of distances: a station is listed only if it matches everything you've set. The box where you
@@ -1002,7 +1004,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
     * Settings: apply half duplex and the VOX tone immediately while running, allow changing the PTT key and TX/RX delay, and note which settings take effect the next time FreeDV starts. (PR #1631)
     * Settings: apply every setting while running, restarting the audio or reconnecting to the radio and reporting services as needed, once back on receive. (PR #1632, #1649, #1690) - thanks @barjac!
     * FreeDV Reporter: report which sideband (USB or LSB) the radio is on, and show other stations' after their frequencies. (PR #1644)
-    * FreeDV Reporter: add Saved Filters, chosen from the Filter menu, turned off and on with one button, and shared as files. Filters set from a column's heading are now temporary Quick Filters, with more comparisons, which can be saved as Saved Filters. The idle filter is now in the Last TX heading's menu, so needs to be set up again if it was on; column filters from earlier versions aren't carried over. (PR #1677)
+    * FreeDV Reporter: add Saved Filters, chosen from the Filter menu, turned off and on with one button, and shared as files. Filters set from a column's heading are now one Quick Filter, with more comparisons, which can be saved as Saved Filters. The idle filter is now in the Last TX heading's menu, so needs to be set up again if it was on; column filters from earlier versions aren't carried over. (PR #1677)
 2. Bugfixes:
     * Fix silence being mixed into the first half second of each transmission, and holes in the signal at its start. (PR #1562)
     * Hamlib/OmniRig: fix the radio sometimes being put back on FreeDV's frequency after being tuned elsewhere just after Start. (PR #1632)
