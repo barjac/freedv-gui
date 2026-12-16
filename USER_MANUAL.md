@@ -542,8 +542,8 @@ While there's a Quick Filter:
 * **Turning it off and on:** click the funnel button next to the Filter button. It's amber while the Quick Filter
   is on. Off, every station shows again but the Quick Filter is kept, and its headings' funnels turn grey, so you
   can briefly see what it's hiding. Changing it from a heading turns it back on.
-* **Changing or removing one condition:** the ones that are set are ticked in the heading's menu. Choose it again to
-  change its value, or click **Remove**. One with no value, such as "Starts with a number", is just unticked.
+* **Removing or changing one condition:** the ones that are set are ticked in the heading's menu. Choose it again to
+  untick it, which removes it. To change its value, tick it once more: the box opens with the value it had.
 * **Remove this column from Quick Filter**, in a heading's menu, removes everything set on that column.
 * **Clear all columns from Quick Filter**, in any heading's menu, removes all of it.
 

@@ -535,14 +535,8 @@ def test_column_filters():
                 server.station(callsign, grid_square).set_frequency(frequency)
             everyone = ["VK5DGR", "K1ABC", "W6XYZ"]
 
-            def set_filter(app, column, operator, value, existing=""):
-                app.column_context_menu(LIST, column, choose=operator)
-                app.wait_for_window("@Quick Filter")
-                check_equal(app.get("quickFilter.value")["value"], existing, "Existing filter value")
-                app.set_value("quickFilter.value", value)
-                app.click("@Quick Filter/OK")
-                app.wait_for_window_closed("@Quick Filter")
-                app.activate("reporter")
+            def set_filter(app, column, operator, value, existing=None):
+                quick_filter(app, column, operator, value, existing)
 
             freedvtest.write_config(config, reporter_settings(server.hostname))
             with freedvtest.start(config=config) as app:
@@ -625,20 +619,15 @@ def test_column_filters():
                 check_equal(checked(DISTANCE), [">= (Greater or equal to)", "<  (Less than)"],
                             "Distance filters in use")
 
-                # One of them can be removed, leaving the other; there's
-                # nothing to remove when setting a new one.
+                # Choosing one that's ticked removes just that one. Ticked
+                # again, it starts with the value it had.
                 app.column_context_menu(LIST, DISTANCE, choose=">= (Greater or equal to)")
-                app.wait_for_window("@Quick Filter")
-                app.click("quickFilter.btnRemove")
-                app.wait_for_window_closed("@Quick Filter")
-                app.activate("reporter")
                 wait_for_callsigns(app, ["K1ABC", "W6XYZ"])
+                check(not app.window_exists("@Quick Filter"), "A value was asked for when unticking")
                 check_equal(checked(DISTANCE), ["<  (Less than)"], "Distance filters in use after removing one")
                 app.column_context_menu(LIST, DISTANCE, choose=">= (Greater or equal to)")
                 app.wait_for_window("@Quick Filter")
-                check("quickFilter.btnRemove" not in [widget["name"] for widget in app.widgets("@Quick Filter")],
-                      "Remove offered for a new condition")
-                app.set_value("quickFilter.value", "4000")
+                check_equal(app.get("quickFilter.value")["value"], "4000", "The value it had")
                 app.click("@Quick Filter/OK")
                 app.wait_for_window_closed("@Quick Filter")
                 app.activate("reporter")
@@ -665,7 +654,7 @@ def test_column_filters():
 
                 # Each heading's tooltip says what it's filtered by.
                 check_heading_tooltips(app, {"Callsign": "Quick Filter: is not VK5DGR",
-                                             "km": "Quick Filter: less than 20000km, at least 4000km"})
+                                             "km": "Quick Filter: at least 4000km, less than 20000km"})
 
                 # Cancelling leaves things as they were.
                 app.column_context_menu(LIST, CALLSIGN, choose="Is")
@@ -678,9 +667,8 @@ def test_column_filters():
                 check_equal(checked(CALLSIGN), ["Is not"], "Filters in use after cancelling")
 
                 # A distance has to be a number.
-                app.column_context_menu(LIST, DISTANCE, choose="<  (Less than)")
+                app.column_context_menu(LIST, DISTANCE, choose="=  (Equal to)")
                 app.wait_for_window("@Quick Filter")
-                check_equal(app.get("quickFilter.value")["value"], "20000", "Existing filter value")
                 app.set_value("quickFilter.value", "far")
                 app.click("@Quick Filter/OK")
                 app.wait_for_window_closed("@Quick Filter")
@@ -709,7 +697,7 @@ def test_column_filters():
                 check_filter_button(app, "Filter", on=False, enabled=False)
 
                 # The filter survives closing and reopening the window.
-                set_filter(app, CALLSIGN, "Is", "K1ABC", existing="")
+                set_filter(app, CALLSIGN, "Is", "K1ABC")
                 app.click("reporter.btnClose")
                 app.wait_for_window_closed("reporter")
                 open_reporter(app)
@@ -768,7 +756,7 @@ def test_column_filters():
                 wait_for_callsigns(app, everyone)
 
                 # A Quick Filter left on when FreeDV quits is there the next time.
-                set_filter(app, DISTANCE, ">= (Greater or equal to)", "4000", existing="")
+                set_filter(app, DISTANCE, ">= (Greater or equal to)", "4000")
                 wait_for_callsigns(app, ["VK5DGR", "K1ABC"])
                 app.click("reporter.btnClose")
                 app.wait_for_window_closed("reporter")
@@ -2263,7 +2251,11 @@ def item_labels(app, name):
 
 
 def quick_filter(app, column, comparison, value, existing=None):
-    """Sets a Quick Filter condition from a column's heading."""
+    """Sets a Quick Filter condition from a column's heading. If it's set
+    already (to existing), it's unticked first."""
+    if existing is not None:
+        app.column_context_menu(LIST, column, choose=comparison)
+        check(not app.window_exists("@Quick Filter"), "A value was asked for when unticking")
     app.column_context_menu(LIST, column, choose=comparison)
     app.wait_for_window("@Quick Filter")
     if existing is not None:
@@ -2654,14 +2646,10 @@ def test_filter_several_values():
                 app.activate("reporter")
                 wait_for(["K1ABC", "W6XYZ"])
 
-                # Choosing it again offers to remove it.
+                # Choosing it again removes it.
                 app.column_context_menu(LIST, TX_MODE, choose="Is")
-                app.wait_for_window("@Quick Filter")
-                check_equal(app.get("quickFilter.value")["value"], "RADEV1 700D", "Existing filter value")
-                app.click("quickFilter.btnRemove")
-                app.wait_for_window_closed("@Quick Filter")
-                app.activate("reporter")
                 wait_for(everyone)
+                check(not app.window_exists("@Quick Filter"), "A value was asked for when unticking")
                 check_equal(filtered_columns(app), [], "Columns in the Quick Filter after removing it")
 
                 # Statuses too, but there's only one of those.

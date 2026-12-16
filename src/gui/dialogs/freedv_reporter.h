@@ -637,10 +637,12 @@ class FreeDVReporterDialog : public wxFrame
         void saveFilter_();
         bool saveFilterAs_(SaveFilterDialog& dialog, ReporterFilter::Conditions const& conditions);
 
-        // Sets one condition of the Quick Filter, asking for its value if it
-        // needs one: a new one or, if existing isn't negative, in place of
-        // that one.
-        void setQuickCondition_(ReporterFilter::Field field, ReporterFilter::Op op, int existing);
+        // Adds a condition to the Quick Filter, asking for its value if it
+        // needs one, and removes one. What a removed one's value was is
+        // offered if it's added again.
+        void addQuickCondition_(ReporterFilter::Field field, ReporterFilter::Op op);
+        void removeQuickCondition_(int index);
+        std::map<std::pair<ReporterFilter::Field, ReporterFilter::Op>, wxString> removedQuickValues_;
 };
 
 #endif // __FREEDV_REPORTER_DIALOG__

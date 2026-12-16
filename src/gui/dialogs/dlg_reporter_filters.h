@@ -69,11 +69,9 @@ public:
 
     // If there are choices, they're listed as well as being able to type a
     // value. Choosing one replaces what's there or, if there can be several,
-    // is added to it. If the condition's already set it can be removed:
-    // ShowModal() then returns wxID_REMOVE.
+    // is added to it.
     QuickFilterValueDialog(wxWindow* parent, wxString const& prompt, wxString const& value, bool upperCase,
-                           std::vector<wxString> const& choices, bool severalValues, bool canRemove,
-                           CountShown countShown);
+                           std::vector<wxString> const& choices, bool severalValues, CountShown countShown);
 
     wxString getValue() const;
 

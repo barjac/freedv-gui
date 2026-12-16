@@ -2542,43 +2542,28 @@ wxString FreeDVReporterDialog::describeCondition_(ReporterFilter::Condition cons
     return text + " " + value;
 }
 
-void FreeDVReporterDialog::setQuickCondition_(ReporterFilter::Field field, ReporterFilter::Op op, int existing)
+void FreeDVReporterDialog::addQuickCondition_(ReporterFilter::Field field, ReporterFilter::Op op)
 {
     bool metric = wxGetApp().appConfiguration.reportingConfiguration.useMetricDistances;
     bool khz = wxGetApp().appConfiguration.reportingConfiguration.reportingFrequencyAsKhz;
     FreeDVReporterDataModel* m = static_cast<FreeDVReporterDataModel*>(m_listSpots->GetModel());
-    auto newConditions = m->getQuickFilterConditions();
+    auto existing = m->getQuickFilterConditions();
     ReporterFilter::Condition condition {field, op, wxEmptyString};
 
-    bool replacing = existing >= 0 && existing < (int)newConditions.size();
-    auto withCondition = [newConditions, existing, replacing](ReporterFilter::Condition const& added) {
-        auto result = newConditions;
-        if (replacing)
-        {
-            result[existing] = added;
-        }
-        else
-        {
-            result.push_back(added);
-        }
+    auto withCondition = [existing](ReporterFilter::Condition const& added) {
+        auto result = existing;
+        result.push_back(added);
         return result;
     };
 
-    auto remove = [this, newConditions, existing]() {
-        auto remaining = newConditions;
-        remaining.erase(remaining.begin() + existing);
-        setQuickFilter_(remaining);
-    };
-    if (replacing && !ReporterFilter::NeedsValue(op))
+    // What it was when last unticked, to put back or change.
+    wxString value;
+    auto removed = removedQuickValues_.find({field, op});
+    if (removed != removedQuickValues_.end())
     {
-        // There's nothing to change, so it's unticked.
-        remove();
-        return;
+        value = ReporterFilter::ToDisplayValue(field, removed->second, metric, khz);
     }
-
-    wxString value = replacing ?
-        ReporterFilter::ToDisplayValue(field, newConditions[existing].value, metric, khz) : wxString();
-    if (field == ReporterFilter::Field::IDLE && !replacing)
+    else if (field == ReporterFilter::Field::IDLE)
     {
         value = wxString::Format("%d",
             wxGetApp().appConfiguration.reportingConfiguration.freedvReporterMaxIdleMinutes.get());
@@ -2634,10 +2619,8 @@ void FreeDVReporterDialog::setQuickCondition_(ReporterFilter::Field field, Repor
             };
 
             QuickFilterValueDialog dlg(this, prompt, value, ReporterFilter::IsCallsign(field), choices,
-                                       ReporterFilter::AllowsSeveralValues(field), replacing, countShown);
-            int answer = dlg.ShowModal();
-            if (answer == wxID_REMOVE) remove();
-            if (answer != wxID_OK) return;
+                                       ReporterFilter::AllowsSeveralValues(field), countShown);
+            if (dlg.ShowModal() != wxID_OK) return;
             value = dlg.getValue();
             if (ReporterFilter::IsCallsign(field)) value.MakeUpper();
             if (!ReporterFilter::FromDisplayValue(field, value, metric, khz, condition.value) ||
@@ -2674,6 +2657,18 @@ void FreeDVReporterDialog::setQuickCondition_(ReporterFilter::Field field, Repor
     }
 }
 
+void FreeDVReporterDialog::removeQuickCondition_(int index)
+{
+    FreeDVReporterDataModel* m = static_cast<FreeDVReporterDataModel*>(m_listSpots->GetModel());
+    auto conditions = m->getQuickFilterConditions();
+    if (index < 0 || index >= (int)conditions.size()) return;
+
+    auto& removed = conditions[index];
+    removedQuickValues_[{removed.field, removed.op}] = removed.value;
+    conditions.erase(conditions.begin() + index);
+    setQuickFilter_(conditions);
+}
+
 void FreeDVReporterDialog::OnColumnHeaderRightClick(wxDataViewEvent& event)
 {
     auto col = event.GetDataViewColumn();
@@ -2689,7 +2684,7 @@ void FreeDVReporterDialog::OnColumnHeaderRightClick(wxDataViewEvent& event)
     bool khz = wxGetApp().appConfiguration.reportingConfiguration.reportingFrequencyAsKhz;
 
     // Each comparison this column offers, ticked if the Quick Filter has it.
-    // Choosing one sets (or changes or removes) it, so a column can have
+    // Choosing one sets it or, if it's ticked, removes it. A column can have
     // several, e.g. a range of distances.
     wxMenu menu;
     auto addComparison = [&](ReporterFilter::Field conditionField, ReporterFilter::Op op, wxString const& label) {
@@ -2714,7 +2709,8 @@ void FreeDVReporterDialog::OnColumnHeaderRightClick(wxDataViewEvent& event)
             auto menuItem = menu.Append(wxID_ANY, text, wxEmptyString, wxITEM_CHECK);
             menuItem->Check(isSet);
             menu.Bind(wxEVT_MENU, [this, conditionField, op, index](wxCommandEvent&) {
-                setQuickCondition_(conditionField, op, index);
+                if (index >= 0) removeQuickCondition_(index);
+                else addQuickCondition_(conditionField, op);
             }, menuItem->GetId());
         }
     };
