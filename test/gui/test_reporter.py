@@ -625,6 +625,33 @@ def test_column_filters():
                 check_equal(checked(DISTANCE), [">= (Greater or equal to)", "<  (Less than)"],
                             "Distance filters in use")
 
+                # One of them can be removed, leaving the other; there's
+                # nothing to remove when setting a new one.
+                app.column_context_menu(LIST, DISTANCE, choose=">= (Greater or equal to)")
+                app.wait_for_window("@Quick Filter")
+                app.click("quickFilter.btnRemove")
+                app.wait_for_window_closed("@Quick Filter")
+                app.activate("reporter")
+                wait_for_callsigns(app, ["K1ABC", "W6XYZ"])
+                check_equal(checked(DISTANCE), ["<  (Less than)"], "Distance filters in use after removing one")
+                app.column_context_menu(LIST, DISTANCE, choose=">= (Greater or equal to)")
+                app.wait_for_window("@Quick Filter")
+                check("quickFilter.btnRemove" not in [widget["name"] for widget in app.widgets("@Quick Filter")],
+                      "Remove offered for a new condition")
+                app.set_value("quickFilter.value", "4000")
+                app.click("@Quick Filter/OK")
+                app.wait_for_window_closed("@Quick Filter")
+                app.activate("reporter")
+                wait_for_callsigns(app, ["K1ABC"])
+
+                # One with no value is unticked by choosing it again.
+                app.column_context_menu(LIST, MESSAGE, choose="Starts with a number")
+                wait_for_callsigns(app, [])
+                app.column_context_menu(LIST, MESSAGE, choose="Starts with a number")
+                wait_for_callsigns(app, ["K1ABC"])
+                check_equal((checked(MESSAGE), checked(DISTANCE)),
+                            ([], [">= (Greater or equal to)", "<  (Less than)"]), "Filters in use after unticking")
+
                 # A filter on another column at the same time narrows it
                 # further.
                 set_filter(app, DISTANCE, "<  (Less than)", "20000", existing="10000")
@@ -638,7 +665,7 @@ def test_column_filters():
 
                 # Each heading's tooltip says what it's filtered by.
                 check_heading_tooltips(app, {"Callsign": "Quick Filter: is not VK5DGR",
-                                             "km": "Quick Filter: at least 4000km, less than 20000km"})
+                                             "km": "Quick Filter: less than 20000km, at least 4000km"})
 
                 # Cancelling leaves things as they were.
                 app.column_context_menu(LIST, CALLSIGN, choose="Is")
@@ -2597,7 +2624,16 @@ def test_filter_several_values():
                 app.wait_for_window_closed("@Quick Filter")
                 app.activate("reporter")
                 wait_for(["K1ABC", "W6XYZ"])
-                clear_quick_filter(app)
+
+                # Choosing it again offers to remove it.
+                app.column_context_menu(LIST, TX_MODE, choose="Is")
+                app.wait_for_window("@Quick Filter")
+                check_equal(app.get("quickFilter.value")["value"], "RADEV1 700D", "Existing filter value")
+                app.click("quickFilter.btnRemove")
+                app.wait_for_window_closed("@Quick Filter")
+                app.activate("reporter")
+                wait_for(everyone)
+                check_equal(filtered_columns(app), [], "Columns in the Quick Filter after removing it")
 
                 # Statuses too, but there's only one of those.
                 app.column_context_menu(LIST, STATUS, choose="Is not")

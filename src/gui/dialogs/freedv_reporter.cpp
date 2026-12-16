@@ -2521,6 +2521,18 @@ void FreeDVReporterDialog::setQuickCondition_(ReporterFilter::Field field, Repor
         return result;
     };
 
+    auto remove = [this, newConditions, existing]() {
+        auto remaining = newConditions;
+        remaining.erase(remaining.begin() + existing);
+        setQuickFilter_(remaining);
+    };
+    if (replacing && !ReporterFilter::NeedsValue(op))
+    {
+        // There's nothing to change, so it's unticked.
+        remove();
+        return;
+    }
+
     wxString value = replacing ?
         ReporterFilter::ToDisplayValue(field, newConditions[existing].value, metric, khz) : wxString();
     if (field == ReporterFilter::Field::IDLE && !replacing)
@@ -2579,8 +2591,10 @@ void FreeDVReporterDialog::setQuickCondition_(ReporterFilter::Field field, Repor
             };
 
             QuickFilterValueDialog dlg(this, prompt, value, ReporterFilter::IsCallsign(field), choices,
-                                       ReporterFilter::AllowsSeveralValues(field), countShown);
-            if (dlg.ShowModal() != wxID_OK) return;
+                                       ReporterFilter::AllowsSeveralValues(field), replacing, countShown);
+            int answer = dlg.ShowModal();
+            if (answer == wxID_REMOVE) remove();
+            if (answer != wxID_OK) return;
             value = dlg.getValue();
             if (ReporterFilter::IsCallsign(field)) value.MakeUpper();
             if (!ReporterFilter::FromDisplayValue(field, value, metric, khz, condition.value) ||
@@ -2632,7 +2646,7 @@ void FreeDVReporterDialog::OnColumnHeaderRightClick(wxDataViewEvent& event)
     bool khz = wxGetApp().appConfiguration.reportingConfiguration.reportingFrequencyAsKhz;
 
     // Each comparison this column offers, ticked if the Quick Filter has it.
-    // Choosing one sets (or changes) its value, so a column can have
+    // Choosing one sets (or changes or removes) it, so a column can have
     // several, e.g. a range of distances.
     wxMenu menu;
     auto addComparison = [&](ReporterFilter::Field conditionField, ReporterFilter::Op op, wxString const& label) {
