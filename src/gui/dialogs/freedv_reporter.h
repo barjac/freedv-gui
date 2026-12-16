@@ -168,7 +168,7 @@ class FreeDVReporterDialog : public wxFrame
         void OnShowColumn(wxCommandEvent& event);
         void OnColumnHeaderRightClick(wxDataViewEvent& event);
         void OnFilterToggle(wxCommandEvent& event);
-        void OnFilterChosen(wxCommandEvent& event);
+        void OnFilterContextMenu(wxContextMenuEvent& event);
         void OnQuickFilterToggle(wxCommandEvent& event);
         void OnSaveFilter(wxCommandEvent& event);
         void OnEditFilter(wxCommandEvent& event);
@@ -240,10 +240,7 @@ class FreeDVReporterDialog : public wxFrame
         // Menu bar and menu options
         wxMenuBar* menuBar_;
         wxMenu* showMenu_;
-        wxMenu* filterMenu_ = nullptr;
-        wxMenuItem* noFiltersMenuItem_ = nullptr; // "(no saved filters)"
         std::map<int, int> columnFilterIcon_; // model column -> which funnel its heading shows
-        std::map<wxMenuItem*, wxString> filterMenuNames_; // the name each stands for
         wxMenuItem* saveFilterMenuItem_ = nullptr;
         wxMenuItem* importFilterMenuItem_ = nullptr;
         wxMenuItem* restoreExamplesMenuItem_ = nullptr;
@@ -604,7 +601,7 @@ class FreeDVReporterDialog : public wxFrame
         void loadQuickFilter_();
         void storeQuickFilter_();
 
-        // Turns a Saved Filter on from the Filter menu or the footer button,
+        // Turns a Saved Filter on from the Filter button or its menu,
         // clearing a Quick Filter that conflicts with it.
         void turnOnFilter_(wxString const& name);
 
@@ -615,9 +612,11 @@ class FreeDVReporterDialog : public wxFrame
         bool conflictsWithQuickFilter_(ReporterFilter::Conditions const& conditions);
 
         // After the Saved Filters, or which is chosen, have changed.
-        void rebuildFilterMenu_();
         void updateFilterMenus_();
         void updateFilterToggle_();
+
+        // The Filter button's menu: the Saved Filters to choose from.
+        void showFilterMenu_();
 
         // The Saved Filter being edited (no name if none is). Its conditions
         // are in the Quick Filter, to be changed from the headings, and it's

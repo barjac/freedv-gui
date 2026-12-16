@@ -290,7 +290,7 @@ def test_live_view():
                                          "Msg", "Last TX", "RX Call", "SNR", "Last Update"], "Columns")
         check_equal(sort_order(app), (FREQUENCY, True), "Sort order")
         check_equal(app.get("reporter.cbBandFilter")["value"], "All", "Band filter")
-        check_filter_button(app, "Filter", on=False, enabled=False)
+        check_filter_button(app, "Filter", on=False)
 
         # Who's on is anyone's guess, but there's rarely nobody at all. Give
         # the list a while to fill, then make sure what's there is sound.
@@ -554,7 +554,7 @@ def test_column_filters():
                 check_equal(checked(CALLSIGN), [], "Filters in use")
                 check_equal([entry["enabled"] for entry in items[-3:]], [False] * 3,
                             "Remove this column, Clear Quick Filter and Save enabled")
-                check_filter_button(app, "Filter", on=False, enabled=False)
+                check_filter_button(app, "Filter", on=False)
                 check_quick_button(app, on=False, enabled=False)
 
                 # Filtering by callsign leaves only the matching ones.
@@ -565,7 +565,7 @@ def test_column_filters():
                 check_equal(checked(CALLSIGN), ["Is"], "Filters in use")
                 check_equal([entry["enabled"] for entry in items[-3:]], [True] * 3,
                             "Remove this column, Clear Quick Filter and Save enabled")
-                check_filter_button(app, "Filter", on=False, enabled=False)
+                check_filter_button(app, "Filter", on=False)
                 check_quick_button(app, on=True)
                 check("Quick Filter: Callsign (" in app.get("reporter.btnQuickFilter")["tooltip"],
                       "Quick Filter button's tooltip: %r" % app.get("reporter.btnQuickFilter")["tooltip"])
@@ -684,7 +684,7 @@ def test_column_filters():
                 wait_for_callsigns(app, everyone)
                 check(filtered_columns(app) == [],
                       "Columns are still marked as filtered: %r" % filtered_columns(app))
-                check_filter_button(app, "Filter", on=False, enabled=False)
+                check_filter_button(app, "Filter", on=False)
 
                 # Or the whole of it from the menu.
                 set_filter(app, DISTANCE, "<  (Less than)", "10000")
@@ -694,7 +694,7 @@ def test_column_filters():
                 wait_for_callsigns(app, everyone)
                 check(filtered_columns(app) == [],
                       "Columns are still marked as filtered: %r" % filtered_columns(app))
-                check_filter_button(app, "Filter", on=False, enabled=False)
+                check_filter_button(app, "Filter", on=False)
 
                 # The filter survives closing and reopening the window.
                 set_filter(app, CALLSIGN, "Is", "K1ABC")
@@ -733,7 +733,7 @@ def test_column_filters():
                 app.menu("Show/User Message", window="reporter")
                 time.sleep(1)
                 check_equal(callsigns(app), [], "Callsigns listed with the filtered column hidden")
-                check_filter_button(app, "Filter", on=False, enabled=False)
+                check_filter_button(app, "Filter", on=False)
                 clear_quick_filter(app)
                 wait_for_callsigns(app, everyone)
                 app.menu("Show/User Message", window="reporter")
@@ -767,7 +767,7 @@ def test_column_filters():
                 wait_for_callsigns(app, ["VK5DGR", "K1ABC"])
                 check_equal(filtered_columns(app), ["km"], "Columns in the Quick Filter after restarting")
                 check_heading_tooltips(app, {"km": "Quick Filter: at least 4000km"})
-                check_filter_button(app, "Filter", on=False, enabled=False)
+                check_filter_button(app, "Filter", on=False)
                 check_quick_button(app, on=True)
 
                 # So is one that's off, and then there being none.
@@ -812,7 +812,7 @@ def test_idle_filter():
         with freedvtest.start(settings=settings) as app:
             open_reporter(app)
             wait_for_callsigns(app, ["K1ABC", "VK5DGR"])
-            check_filter_button(app, "Filter", on=False, enabled=False)
+            check_filter_button(app, "Filter", on=False)
 
             app.column_context_menu(LIST, LAST_TX, choose=IDLE_COMPARISONS[0])
             app.wait_for_window("@Quick Filter")
@@ -2305,13 +2305,24 @@ def filter_lines(folder, name):
         return file.read().splitlines()[1:]
 
 
+def saved_filters(app):
+    """The Saved Filters in the Filter button's menu, each with whether it's
+    ticked."""
+    return {item["label"]: item["checked"] for item in app.context_menu("reporter.btnFilter")}
+
+
 def is_chosen(app, text):
-    return app.menu_checked("Filter/" + text, window="reporter")
+    return saved_filters(app)[text]
+
+
+def choose_filter(app, text):
+    """Chooses a Saved Filter from the Filter button's menu."""
+    app.context_menu("reporter.btnFilter", choose=text)
 
 
 def test_filter_sets():
     """Saved Filters (#1101): the examples a new installation has, chosen from
-    the Filter menu one at a time; turned off and on with the footer's button;
+    the Filter button's menu one at a time; turned off and on by clicking it;
     and combined with a Quick Filter, which never changes them."""
     config_dir = tempfile.mkdtemp(prefix="freedvtest-config-")
     try:
@@ -2335,14 +2346,20 @@ def test_filter_sets():
                     check_equal(is_chosen(app, text), False, "%s chosen" % text)
                 check_equal(sorted(os.listdir(folder)), ["Near.fdvfilter", "NoRX.fdvfilter", "TX30.fdvfilter"],
                             "Filter files")
-                check_filter_button(app, "Filter", on=False, enabled=False)
+                check_filter_button(app, "Filter", on=False)
                 for item in ["Edit", "Delete", "Export..."]:
                     check_equal(app.menu_enabled("Manage Filters/" + item, window="reporter"), False,
                                 "%s enabled" % item)
 
+                # With none to turn on, clicking the button offers them too.
+                app.click("reporter.btnFilter")
+                check_equal([item["label"] for item in app.command("get_popup_menu")["items"]],
+                            list(saved_filters(app)), "Menu from clicking the Filter button")
+                check_filter_button(app, "Filter", on=False)
+
                 # Choosing one turns it on. (No column's marked: that's for
                 # Quick Filters.)
-                app.menu("Filter/" + EXAMPLE_FILTERS["NoRX"], window="reporter")
+                choose_filter(app, EXAMPLE_FILTERS["NoRX"])
                 wait_for_callsigns(app, ["K1ABC", "W6XYZ"])
                 check_filter_button(app, "Filter", on=True)
                 check_equal(is_chosen(app, EXAMPLE_FILTERS["NoRX"]), True, "NoRX chosen")
@@ -2354,7 +2371,7 @@ def test_filter_sets():
                                 "%s enabled" % item)
 
                 # Choosing another replaces it.
-                app.menu("Filter/" + EXAMPLE_FILTERS["Near"], window="reporter")
+                choose_filter(app, EXAMPLE_FILTERS["Near"])
                 wait_for_callsigns(app, ["W6XYZ"])
                 check_equal([is_chosen(app, EXAMPLE_FILTERS[name]) for name in ["Near", "NoRX"]], [True, False],
                             "Near and NoRX chosen")
@@ -2373,19 +2390,19 @@ def test_filter_sets():
                     if not on:
                         app.click("reporter.btnFilter")
                         wait_for_callsigns(app, everyone)
-                    app.menu("Filter/" + EXAMPLE_FILTERS["Near"], window="reporter")
+                    choose_filter(app, EXAMPLE_FILTERS["Near"])
                     wait_for_callsigns(app, everyone)
-                    check_filter_button(app, "Filter", on=False, enabled=False)
+                    check_filter_button(app, "Filter", on=False)
                     check_equal(is_chosen(app, EXAMPLE_FILTERS["Near"]), False, "Near chosen when unticked")
                     check_equal(app.menu_enabled("Manage Filters/Edit", window="reporter"), False, "Edit enabled")
-                    app.menu("Filter/" + EXAMPLE_FILTERS["Near"], window="reporter")
+                    choose_filter(app, EXAMPLE_FILTERS["Near"])
                     wait_for_callsigns(app, ["W6XYZ"])
                     check_filter_button(app, "Filter", on=True)
                     check_equal(is_chosen(app, EXAMPLE_FILTERS["Near"]), True, "Near chosen")
 
                 # A Quick Filter goes on top, saying so; the button doesn't
                 # turn it off.
-                app.menu("Filter/" + EXAMPLE_FILTERS["NoRX"], window="reporter")
+                choose_filter(app, EXAMPLE_FILTERS["NoRX"])
                 wait_for_callsigns(app, ["K1ABC", "W6XYZ"])
                 app.column_context_menu(LIST, CALLSIGN, choose="Is not")
                 app.wait_for_window("@Quick Filter")
@@ -2436,7 +2453,7 @@ def test_filter_sets():
             with freedvtest.start(config=config) as app:
                 open_reporter(app)
                 wait_for_callsigns(app, everyone)
-                check_filter_button(app, "Filter", on=False, enabled=False)
+                check_filter_button(app, "Filter", on=False)
                 quit_and_check_log(app)
 
             # The examples were added in km. In miles, Near's description says
@@ -2447,7 +2464,7 @@ def test_filter_sets():
             with freedvtest.start(config=config) as app:
                 open_reporter(app)
                 wait_for_callsigns(app, everyone)
-                app.menu("Filter/Near  \u2013  Within 600 miles", window="reporter")
+                choose_filter(app, "Near  \u2013  Within 600 miles")
                 wait_for_callsigns(app, ["W6XYZ"])
                 tooltip = app.get("reporter.btnFilter")["tooltip"]
                 check(tooltip.startswith("Near: Within 600 miles\n"), "Filter button's tooltip: %r" % tooltip)
@@ -2509,7 +2526,7 @@ def test_filter_conflicts():
 
                 # The value box counts the stations as the value's typed, with
                 # the Saved Filter that's on.
-                app.menu("Filter/" + EXAMPLE_FILTERS["Near"], window="reporter")
+                choose_filter(app, EXAMPLE_FILTERS["Near"])
                 wait_for_callsigns(app, ["W6XYZ"])
                 app.message_boxes(clear=True)
                 app.column_context_menu(LIST, DISTANCE, choose=">  (Greater than)")
@@ -2548,7 +2565,7 @@ def test_filter_conflicts():
                 wait_for_callsigns(app, ["W6XYZ"])
 
                 # A comparison with no value: only OK.
-                app.menu("Filter/" + talking, window="reporter")
+                choose_filter(app, talking)
                 wait_for_callsigns(app, everyone)
                 app.column_context_menu(LIST, MESSAGE, choose="Starts with a number")
                 box = wait_for_message("Your Quick Filter conflicts and can't be applied.")
@@ -2573,7 +2590,7 @@ def test_filter_conflicts():
                 app.click("reporter.btnFilter")
                 quick_filter(app, DISTANCE, ">  (Greater than)", "2000")
                 wait_for_callsigns(app, far)
-                app.menu("Filter/" + EXAMPLE_FILTERS["Near"], window="reporter")
+                choose_filter(app, EXAMPLE_FILTERS["Near"])
                 wait_for_message("Your Quick Filter conflicts and has been cleared.")
                 wait_for_callsigns(app, ["W6XYZ"])
                 check_filter_button(app, "Filter", on=True)
@@ -2582,7 +2599,7 @@ def test_filter_conflicts():
                 app.click("reporter.btnFilter")
                 quick_filter(app, DISTANCE, ">  (Greater than)", "2000")
                 wait_for_callsigns(app, far)
-                app.menu("Filter/" + talking, window="reporter")
+                choose_filter(app, talking)
                 check_filter_button(app, "Filter", on=True)
                 wait_for_callsigns(app, far)
                 check_equal(app.message_boxes(clear=True), [], "Message boxes")
@@ -2716,7 +2733,7 @@ def test_filter_editing():
             check_equal(app.get("saveFilter.btnSave")["enabled"], True, "Save enabled")
             app.set_value("saveFilter.description", "Not far")
             close_save_filter(app, "btnCancel")
-            check_filter_button(app, "Filter", on=False, enabled=False)
+            check_filter_button(app, "Filter", on=False)
 
             # Saved, it takes over from the Quick Filter: the same stations are
             # listed.
@@ -2752,14 +2769,14 @@ def test_filter_editing():
 
             # Editing puts its conditions in the Quick Filter. The title says
             # what's being edited, and no other filter can be chosen.
-            app.menu("Filter/" + uk_dx, window="reporter")
+            choose_filter(app, uk_dx)
             wait_for_callsigns(app, ["K1ABC", "W6XYZ"])
             app.menu("Manage Filters/Edit", window="reporter")
             check_editing(app, "Editing Filter: UK & DX  \u2013  Not far")
             check_equal(app.message_boxes(clear=True), [], "Message boxes")
             check_equal(filtered_columns(app), ["km"], "Columns in the Quick Filter")
             check_filter_button(app, "Filter", on=False, enabled=False)
-            for item in ["Filter/" + uk_dx, "Filter/NET", "Manage Filters/Edit", "Manage Filters/Delete",
+            for item in ["Manage Filters/Edit", "Manage Filters/Delete",
                          "Manage Filters/Import...", "Manage Filters/Restore example filters"]:
                 check_equal(app.menu_enabled(item, window="reporter"), False, "%s enabled while editing" % item)
 
@@ -2819,9 +2836,9 @@ def test_filter_editing():
             save_filter(app, "Local", "")
             check_equal((is_chosen(app, "Local"), is_chosen(app, uk_dx)), (True, False),
                         "Local and the original chosen")
-            app.menu("Filter/" + uk_dx, window="reporter")
+            choose_filter(app, uk_dx)
             wait_for_callsigns(app, ["W6XYZ"])
-            app.menu("Filter/Local", window="reporter")
+            choose_filter(app, "Local")
             wait_for_callsigns(app, ["K1ABC"])
 
             # One that's off is still off after cancelling.
@@ -2843,25 +2860,21 @@ def test_filter_editing():
             app.menu("Manage Filters/Delete", window="reporter")
             wait_for_callsigns(app, everyone)
             app.message_boxes(clear=True)
-            check_filter_button(app, "Filter", on=False, enabled=False)
+            check_filter_button(app, "Filter", on=False)
 
             def is_listed(text):
-                try:
-                    is_chosen(app, text)
-                    return True
-                except freedvtest.FreeDVError:
-                    return False
+                return text in saved_filters(app)
 
             check_equal([is_listed("NET"), is_listed("Local")], [True, False], "NET and Local listed")
 
             # Hiding the examples leaves the user's own, the one chosen and
             # any example that's been edited.
-            app.menu("Filter/" + EXAMPLE_FILTERS["TX30"], window="reporter")
+            choose_filter(app, EXAMPLE_FILTERS["TX30"])
             app.menu("Manage Filters/Edit", window="reporter")
             quick_filter(app, LAST_TX, "Within the last (minutes)", "60", existing="30")
             open_save_filter(app)
             close_save_filter(app)
-            app.menu("Filter/" + EXAMPLE_FILTERS["NoRX"], window="reporter")
+            choose_filter(app, EXAMPLE_FILTERS["NoRX"])
             app.menu("Manage Filters/Show example filters", window="reporter")
             check_equal([is_listed(EXAMPLE_FILTERS[name]) for name in ["Near", "NoRX", "TX30"]], [False, True, True],
                         "Examples listed while hidden")
@@ -2878,13 +2891,14 @@ def test_filter_editing():
 
             # With nothing left, the menu says so.
             for text in list(EXAMPLE_FILTERS.values()) + [uk_dx, "NET"]:
-                app.menu("Filter/" + text, window="reporter")
+                choose_filter(app, text)
                 app.answer_next_message_box("yes")
                 app.menu("Manage Filters/Delete", window="reporter")
                 app.wait_until(lambda text=text: not is_listed(text), description="%s to be deleted" % text)
             app.message_boxes(clear=True)
-            check_equal(app.menu_enabled("Filter/(no saved filters)", window="reporter"), False,
-                        "(no saved filters) enabled")
+            items = app.context_menu("reporter.btnFilter")
+            check_equal([(item["label"], item["enabled"]) for item in items], [("(no saved filters)", False)],
+                        "Filter button's menu")
             app.menu("Manage Filters/Restore example filters", window="reporter")
             check_equal(is_listed("(no saved filters)"), False, "(no saved filters) listed")
 
@@ -2907,7 +2921,7 @@ def test_filter_files():
                 open_reporter(app)
                 wait_for_callsigns(app, ["K1ABC", "W6XYZ"])
 
-                app.menu("Filter/Near  \u2013  Within 600 miles", window="reporter")
+                choose_filter(app, "Near  \u2013  Within 600 miles")
                 wait_for_callsigns(app, ["W6XYZ"])
                 quick_filter(app, CALLSIGN, "Starts with", "W6")
                 open_save_filter(app)
@@ -3003,7 +3017,7 @@ def test_filter_files():
                 app.wait_for_window_closed("settings")
                 wait_for_callsigns(app, ["K1ABC", "W6XYZ"])
                 check_equal(is_chosen(app, "Copied  \u2013  Evening net"), False, "Copied chosen")
-                check_filter_button(app, "Filter", on=False, enabled=False)
+                check_filter_button(app, "Filter", on=False)
                 check_equal(os.listdir(other), ["Copied.fdvfilter"], "Files in the new folder")
                 quit_and_check_log(app)
     finally:
@@ -3034,8 +3048,8 @@ def test_filter_upgrade():
             with freedvtest.start(config=config) as app:
                 open_reporter(app)
                 wait_for_callsigns(app, everyone)
-                check_filter_button(app, "Filter", on=False, enabled=False)
-                app.menu("Filter/" + EXAMPLE_FILTERS["NoRX"], window="reporter")
+                check_filter_button(app, "Filter", on=False)
+                choose_filter(app, EXAMPLE_FILTERS["NoRX"])
                 wait_for_callsigns(app, ["K1ABC"])
                 app.answer_next_message_box("yes")
                 app.menu("Manage Filters/Delete", window="reporter")
@@ -3140,7 +3154,7 @@ def test_numeric_filters():
                 check(len(messages) == 1 and "needs a number" in messages[0], "Messages displayed: %r" % messages)
                 time.sleep(1)
                 check_equal(callsigns(app), everyone, "Callsigns listed after a distance that isn't a number")
-                check_filter_button(app, "Filter", on=False, enabled=False)
+                check_filter_button(app, "Filter", on=False)
 
                 # A station that's selected and then filtered out isn't selected when it
                 # comes back. (What's selected in the meantime depends on the version of
@@ -3309,7 +3323,7 @@ def test_dark_appearance():
                 quit_and_check_log(app)
                 sys.exit(SKIPPED)
 
-            app.menu("Filter/" + EXAMPLE_FILTERS["NoRX"], window="reporter")
+            choose_filter(app, EXAMPLE_FILTERS["NoRX"])
             check_filter_button(app, "Filter", on=True)
             wait_for_callsigns(app, ["K1ABC"])
 

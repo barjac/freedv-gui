@@ -515,11 +515,8 @@ FreeDVReporterDialog::FreeDVReporterDialog(wxWindow* parent, wxWindowID id, cons
         this->Connect(wxID_HIGHEST + 100 + item.first, wxEVT_COMMAND_MENU_SELECTED, wxCommandEventHandler(FreeDVReporterDialog::OnShowColumn));
     }
 
-    // The Saved Filters to choose from (see rebuildFilterMenu_()). The Quick
-    // Filter is in the headings' menus and its own button.
-    filterMenu_ = new wxMenu();
-    menuBar_->Append(filterMenu_, _("Filter"));
-
+    // (The Saved Filters to choose from are in the Filter button's menu: see
+    // showFilterMenu_(). The Quick Filter is in the headings' menus.)
     auto manageFiltersMenu = new wxMenu();
     menuBar_->Append(manageFiltersMenu, _("Manage Filters"));
     saveFilterMenuItem_ = manageFiltersMenu->Append(wxID_ANY, _("Save filter as..."),
@@ -543,7 +540,7 @@ FreeDVReporterDialog::FreeDVReporterDialog(wxWindow* parent, wxWindowID id, cons
     restoreExamplesMenuItem_ = manageFiltersMenu->Append(wxID_ANY, _("Restore example filters"));
     this->Bind(wxEVT_MENU, &FreeDVReporterDialog::OnRestoreExampleFilters, this, restoreExamplesMenuItem_->GetId());
 
-    rebuildFilterMenu_();
+    updateFilterMenus_();
     updateFilterToggle_();
 
     // Trigger auto-layout of window.
@@ -710,9 +707,11 @@ FreeDVReporterDialog::FreeDVReporterDialog(wxWindow* parent, wxWindowID id, cons
     // wxGTK 3.2 and 3.3+, so no version gate here.
     m_buttonSend->Bind(wxEVT_RIGHT_UP, [this](wxMouseEvent&) { wxContextMenuEvent ctx; OnStatusTextSendContextMenu(ctx); });
     m_buttonClear->Bind(wxEVT_RIGHT_UP, [this](wxMouseEvent&) { wxContextMenuEvent ctx; OnStatusTextClearContextMenu(ctx); });
+    m_filterToggle->Bind(wxEVT_RIGHT_UP, [this](wxMouseEvent&) { wxContextMenuEvent ctx; OnFilterContextMenu(ctx); });
 #else
     m_buttonSend->Connect(wxEVT_CONTEXT_MENU, wxContextMenuEventHandler(FreeDVReporterDialog::OnStatusTextSendContextMenu), NULL, this);
     m_buttonClear->Connect(wxEVT_CONTEXT_MENU, wxContextMenuEventHandler(FreeDVReporterDialog::OnStatusTextClearContextMenu), NULL, this);
+    m_filterToggle->Bind(wxEVT_CONTEXT_MENU, &FreeDVReporterDialog::OnFilterContextMenu, this);
 #endif
 
     m_buttonOK->Connect(wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(FreeDVReporterDialog::OnOK), NULL, this);
@@ -1864,7 +1863,7 @@ void FreeDVReporterDialog::loadFilters_()
     FreeDVReporterDataModel* model = static_cast<FreeDVReporterDataModel*>(spotsDataModel_.get());
     model->setSavedFilterConditions(chosenFilterOn_ ? filter->conditions : ReporterFilter::Conditions());
 
-    rebuildFilterMenu_();
+    updateFilterMenus_();
     updateFilterToggle_();
 }
 
@@ -1966,19 +1965,10 @@ void FreeDVReporterDialog::storeQuickFilter_()
     config.freedvReporterQuickFilterEnabled = model->isQuickFilterOn();
 }
 
-void FreeDVReporterDialog::rebuildFilterMenu_()
+void FreeDVReporterDialog::showFilterMenu_()
 {
-    if (filterMenu_ == nullptr) return;
-
-    for (auto& entry : filterMenuNames_)
-    {
-        this->Unbind(wxEVT_MENU, &FreeDVReporterDialog::OnFilterChosen, this, entry.first->GetId());
-        filterMenu_->Destroy(entry.first);
-    }
-    filterMenuNames_.clear();
-
+    wxMenu menu;
     bool showExamples = wxGetApp().appConfiguration.reportingConfiguration.freedvReporterShowExampleFilters;
-    size_t position = 0;
     for (auto& filter : filterStore_->getFilters())
     {
         // (The chosen one's listed whatever it is, so that it's always clear
@@ -1988,23 +1978,27 @@ void FreeDVReporterDialog::rebuildFilterMenu_()
         wxString text = filter.name;
         if (!filter.description.IsEmpty()) text += wxString::FromUTF8("  \xe2\x80\x93  ") + filter.description;
         text.Replace("\t", " ");
-        auto item = filterMenu_->InsertCheckItem(position++, wxID_ANY, wxControl::EscapeMnemonics(text));
-        this->Bind(wxEVT_MENU, &FreeDVReporterDialog::OnFilterChosen, this, item->GetId());
-        filterMenuNames_[item] = filter.name;
+
+        // One at a time, so these behave as radio buttons would; but radio
+        // items always have one chosen, so it couldn't be unticked.
+        auto item = menu.AppendCheckItem(wxID_ANY, wxControl::EscapeMnemonics(text));
+        item->Check(filter.name == chosenFilter_);
+        menu.Bind(wxEVT_MENU, [this, name = filter.name](wxCommandEvent&) {
+            // The ticked one's unticked, leaving none chosen, whether or not
+            // the Filter button had it on.
+            if (name == chosenFilter_) useFilter_(wxString(), false);
+            else turnOnFilter_(name);
+        }, item->GetId());
     }
 
-    // Only there when there's nothing else.
-    if (filterMenuNames_.empty() && noFiltersMenuItem_ == nullptr)
+    if (menu.GetMenuItemCount() == 0)
     {
-        noFiltersMenuItem_ = filterMenu_->Insert(0, wxID_ANY, _("(no saved filters)"));
-        noFiltersMenuItem_->Enable(false);
+        menu.Append(wxID_ANY, _("(no saved filters)"))->Enable(false);
     }
-    else if (!filterMenuNames_.empty() && noFiltersMenuItem_ != nullptr)
-    {
-        filterMenu_->Destroy(noFiltersMenuItem_);
-        noFiltersMenuItem_ = nullptr;
-    }
-    updateFilterMenus_();
+
+    // Below the button, not under the pointer: there, with a right-click on
+    // X11, GTK closed the menu without choosing the item that was clicked.
+    ShowPopupMenu(m_filterToggle, &menu, BelowButtonMenuPosition(m_filterToggle));
 }
 
 void FreeDVReporterDialog::setQuickFilterOn_(bool on)
@@ -2030,20 +2024,12 @@ void FreeDVReporterDialog::setQuickFilterOn_(bool on)
 
 void FreeDVReporterDialog::updateFilterMenus_()
 {
-    if (filterMenu_ == nullptr) return;
-
-    // One at a time, so these behave as radio buttons would; but radio items
-    // always have one chosen, so it couldn't be unticked.
-    for (auto& entry : filterMenuNames_)
-    {
-        entry.first->Check(entry.second == chosenFilter_);
-    }
+    if (saveFilterMenuItem_ == nullptr) return;
 
     // While a filter's being edited, another can't be chosen, nor can
     // anything else change the filters' files.
     bool isChosen = !chosenFilter_.IsEmpty();
     bool editing = isEditing_();
-    for (auto& entry : filterMenuNames_) entry.first->Enable(!editing);
     saveFilterMenuItem_->Enable(canSaveFilter_());
     importFilterMenuItem_->Enable(!editing);
     restoreExamplesMenuItem_->Enable(!editing);
@@ -2061,7 +2047,8 @@ void FreeDVReporterDialog::updateFilterToggle_()
     FreeDVReporterDataModel* model = static_cast<FreeDVReporterDataModel*>(spotsDataModel_.get());
     auto& quickFilter = model->getQuickFilterConditions();
 
-    m_filterToggle->Enable(!chosenFilter_.IsEmpty() && !isEditing_());
+    // (Enabled even with none chosen, as it's where to choose one.)
+    m_filterToggle->Enable(!isEditing_());
     m_filterToggle->SetValue(chosenFilterOn_);
     m_filterToggle->SetBackgroundColour(chosenFilterOn_ ? AMBER : wxNullColour);
     m_filterToggle->SetForegroundColour(chosenFilterOn_ ? *wxBLACK : wxNullColour);
@@ -2077,8 +2064,12 @@ void FreeDVReporterDialog::updateFilterToggle_()
         tip += "\n";
         tip += _("Click: filter on/off (amber = on)");
         tip += "\n";
+        tip += _("Right-click: choose a filter");
     }
-    tip += _("Choose a filter from the Filter menu");
+    else
+    {
+        tip = _("Click or right-click: choose a filter");
+    }
     m_filterToggle->SetToolTip(tip);
     m_filterToggle->Refresh();
 
@@ -2124,25 +2115,20 @@ void FreeDVReporterDialog::updateFilterToggle_()
     m_quickFilterToggle->Refresh();
 }
 
-void FreeDVReporterDialog::OnFilterChosen(wxCommandEvent& event)
+void FreeDVReporterDialog::OnFilterContextMenu(wxContextMenuEvent&)
 {
-    for (auto& entry : filterMenuNames_)
-    {
-        if (entry.first->GetId() == event.GetId())
-        {
-            // The ticked one's unticked, leaving none chosen, whether or not
-            // the Filter button had it on.
-            wxString name = entry.second;
-            if (name == chosenFilter_) useFilter_(wxString(), false);
-            else turnOnFilter_(name);
-            break;
-        }
-    }
+    showFilterMenu_();
 }
 
 void FreeDVReporterDialog::OnFilterToggle(wxCommandEvent&)
 {
-    if (m_filterToggle->GetValue())
+    if (chosenFilter_.IsEmpty())
+    {
+        // There's none to turn on, so offer them instead.
+        updateFilterToggle_();
+        showFilterMenu_();
+    }
+    else if (m_filterToggle->GetValue())
     {
         turnOnFilter_(wxString(chosenFilter_));
     }
@@ -2279,7 +2265,6 @@ bool FreeDVReporterDialog::saveFilterAs_(SaveFilterDialog& dialog, ReporterFilte
     editedFilter_ = ReporterFilter::NamedSet();
     useFilter_(filter.name, true);
     setQuickFilter_({});
-    rebuildFilterMenu_();
     updateTitle_();
     return true;
 }
@@ -2296,7 +2281,6 @@ void FreeDVReporterDialog::OnDeleteFilter(wxCommandEvent&)
                      _("Delete Filter"), wxOK | wxICON_ERROR, this);
     }
     useFilter_(wxString(chosenFilter_), chosenFilterOn_);
-    rebuildFilterMenu_();
 }
 
 void FreeDVReporterDialog::OnImportFilter(wxCommandEvent&)
@@ -2363,7 +2347,6 @@ void FreeDVReporterDialog::OnImportFilter(wxCommandEvent&)
     {
         useFilter_(filter.name, false);
     }
-    rebuildFilterMenu_();
 }
 
 void FreeDVReporterDialog::OnExportFilter(wxCommandEvent&)
@@ -2392,7 +2375,6 @@ void FreeDVReporterDialog::OnExportFilter(wxCommandEvent&)
 void FreeDVReporterDialog::OnShowExampleFilters(wxCommandEvent& event)
 {
     wxGetApp().appConfiguration.reportingConfiguration.freedvReporterShowExampleFilters = event.IsChecked();
-    rebuildFilterMenu_();
 }
 
 void FreeDVReporterDialog::OnRestoreExampleFilters(wxCommandEvent&)
@@ -2407,7 +2389,6 @@ void FreeDVReporterDialog::OnRestoreExampleFilters(wxCommandEvent&)
     // Having asked for them, they're wanted in the menu.
     config.freedvReporterShowExampleFilters = true;
     showExamplesMenuItem_->Check(true);
-    rebuildFilterMenu_();
 }
 
 namespace

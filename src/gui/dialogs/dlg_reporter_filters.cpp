@@ -58,7 +58,7 @@ SaveFilterDialog::SaveFilterDialog(wxWindow* parent, wxString const& introductio
     description_->SetName("saveFilter.description");
     description_->SetMaxLength(ReporterFilterStore::MAX_DESCRIPTION_LENGTH);
     description_->SetMinSize(wxSize(FromDIP(360), -1));
-    description_->SetToolTip(_("Shown with the name in the Filter menu (optional)."));
+    description_->SetToolTip(_("Shown with the name in the Filter button's menu (optional)."));
     fields->Add(description_, 0, wxEXPAND);
     sizer->Add(fields, 0, wxEXPAND | wxALL, FromDIP(10));
 

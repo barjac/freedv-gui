@@ -497,10 +497,11 @@ FreeDV remembers both, and whether each was on, for next time.
 
 ### Saved Filters
 
-* **Choosing one:** pick it from the Filter menu, which also turns it on. It's ticked in the menu; choose it again to
-  untick it, so that no Saved Filter is in use.
-* **Turning it off and on:** click the **Filter** button at the bottom of the window. It's amber while the filter is
-  on. Hover over it to see which filter it is.
+* **Choosing one:** right-click the **Filter** button at the bottom of the window and pick it from the list, which also
+  turns it on. It's ticked in the list; choose it again to untick it, so that no Saved Filter is in use. While none is
+  in use, a normal click on the button opens the list too.
+* **Turning it off and on:** click the **Filter** button. It's amber while the filter is on. Hover over it to see which
+  filter it is.
 * **Making one:** set a Quick Filter (see below) so that the list shows the stations you want, then choose Manage
   Filters->Save filter as..., also in every column heading's menu, and give it a name (and a description, if you like).
   It's turned on in place of the Quick Filter, so the list stays the same. If a Saved Filter was on as well, the new
@@ -558,7 +559,7 @@ on, isn't a conflict.) Rather than leaving the list empty with no explanation:
 
 * **Setting a Quick Filter** that conflicts with the Saved Filter that's on: it isn't applied. **Back** returns to
   the value to change it; **OK** leaves the Quick Filter as it was.
-* **Turning a Saved Filter on**, from the Filter menu or the Filter button: the Saved Filter wins, and the whole Quick
+* **Turning a Saved Filter on**, by choosing it or with the Filter button: the Saved Filter wins, and the whole Quick
   Filter is cleared, even while it's off.
 
 # QSO Logging
@@ -1005,7 +1006,7 @@ LDPC | Low Density Parity Check Codes - a family of powerful FEC codes
     * Settings: apply half duplex and the VOX tone immediately while running, allow changing the PTT key and TX/RX delay, and note which settings take effect the next time FreeDV starts. (PR #1631)
     * Settings: apply every setting while running, restarting the audio or reconnecting to the radio and reporting services as needed, once back on receive. (PR #1632, #1649, #1690) - thanks @barjac!
     * FreeDV Reporter: report which sideband (USB or LSB) the radio is on, and show other stations' after their frequencies. (PR #1644)
-    * FreeDV Reporter: add Saved Filters, chosen from the Filter menu, turned off and on with one button, and shared as files. Filters set from a column's heading are now one Quick Filter, with more comparisons, which can be saved as Saved Filters. The idle filter is now in the Last TX heading's menu, so needs to be set up again if it was on; column filters from earlier versions aren't carried over. (PR #1677)
+    * FreeDV Reporter: add Saved Filters, chosen and turned off and on with one button, and shared as files. Filters set from a column's heading are now one Quick Filter, with more comparisons, which can be saved as Saved Filters. The idle filter is now in the Last TX heading's menu, so needs to be set up again if it was on; column filters from earlier versions aren't carried over. (PR #1677)
 2. Bugfixes:
     * Fix silence being mixed into the first half second of each transmission, and holes in the signal at its start. (PR #1562)
     * Hamlib/OmniRig: fix the radio sometimes being put back on FreeDV's frequency after being tuned elsewhere just after Start. (PR #1632)
