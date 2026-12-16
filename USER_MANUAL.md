@@ -497,7 +497,8 @@ FreeDV remembers both, and whether each was on, for next time.
 
 ### Saved Filters
 
-* **Choosing one:** pick it from the Filter menu, which also turns it on.
+* **Choosing one:** pick it from the Filter menu, which also turns it on. It's ticked in the menu; choose it again to
+  untick it, so that no Saved Filter is in use.
 * **Turning it off and on:** click the **Filter** button at the bottom of the window. It's amber while the filter is
   on. Hover over it to see which filter it is.
 * **Making one:** set a Quick Filter (see below) so that the list shows the stations you want, then choose Manage

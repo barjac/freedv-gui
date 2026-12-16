@@ -2033,7 +2033,7 @@ void FreeDVReporterDialog::updateFilterMenus_()
     if (filterMenu_ == nullptr) return;
 
     // One at a time, so these behave as radio buttons would; but radio items
-    // always have one chosen, and don't say when it's chosen again.
+    // always have one chosen, so it couldn't be unticked.
     for (auto& entry : filterMenuNames_)
     {
         entry.first->Check(entry.second == chosenFilter_);
@@ -2130,7 +2130,11 @@ void FreeDVReporterDialog::OnFilterChosen(wxCommandEvent& event)
     {
         if (entry.first->GetId() == event.GetId())
         {
-            turnOnFilter_(wxString(entry.second));
+            // The ticked one's unticked, leaving none chosen, whether or not
+            // the Filter button had it on.
+            wxString name = entry.second;
+            if (name == chosenFilter_) useFilter_(wxString(), false);
+            else turnOnFilter_(name);
             break;
         }
     }

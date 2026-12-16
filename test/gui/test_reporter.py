@@ -2359,20 +2359,29 @@ def test_filter_sets():
                 check_equal([is_chosen(app, EXAMPLE_FILTERS[name]) for name in ["Near", "NoRX"]], [True, False],
                             "Near and NoRX chosen")
 
-                # The button turns it off, still chosen, and on again; so does
-                # choosing it again.
+                # The button turns it off, still chosen, and on again.
                 app.click("reporter.btnFilter")
                 wait_for_callsigns(app, everyone)
                 check_filter_button(app, "Filter", on=False)
                 check_equal(is_chosen(app, EXAMPLE_FILTERS["Near"]), True, "Near chosen when off")
                 app.click("reporter.btnFilter")
                 wait_for_callsigns(app, ["W6XYZ"])
-                app.click("reporter.btnFilter")
-                wait_for_callsigns(app, everyone)
-                app.menu("Filter/" + EXAMPLE_FILTERS["Near"], window="reporter")
-                wait_for_callsigns(app, ["W6XYZ"])
-                check_filter_button(app, "Filter", on=True)
-                check_equal(is_chosen(app, EXAMPLE_FILTERS["Near"]), True, "Near chosen")
+
+                # Choosing it again unticks it, on or off, leaving none; once
+                # more, and it's back.
+                for on in [True, False]:
+                    if not on:
+                        app.click("reporter.btnFilter")
+                        wait_for_callsigns(app, everyone)
+                    app.menu("Filter/" + EXAMPLE_FILTERS["Near"], window="reporter")
+                    wait_for_callsigns(app, everyone)
+                    check_filter_button(app, "Filter", on=False, enabled=False)
+                    check_equal(is_chosen(app, EXAMPLE_FILTERS["Near"]), False, "Near chosen when unticked")
+                    check_equal(app.menu_enabled("Manage Filters/Edit", window="reporter"), False, "Edit enabled")
+                    app.menu("Filter/" + EXAMPLE_FILTERS["Near"], window="reporter")
+                    wait_for_callsigns(app, ["W6XYZ"])
+                    check_filter_button(app, "Filter", on=True)
+                    check_equal(is_chosen(app, EXAMPLE_FILTERS["Near"]), True, "Near chosen")
 
                 # A Quick Filter goes on top, saying so; the button doesn't
                 # turn it off.
