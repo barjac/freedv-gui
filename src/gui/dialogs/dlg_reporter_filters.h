@@ -29,115 +29,33 @@
 #include <vector>
 
 #include <wx/wx.h>
-#include <wx/scrolwin.h>
-#include <wx/tglbtn.h>
 
-#include "../util/ReporterFilter.h"
-
-// A Saved Filter's name, description and table of conditions -- option,
-// condition, value -- that a station has to meet to be listed. Nothing
-// changes in the FreeDV Reporter window until it's saved. It isn't modal, so
-// the rest of FreeDV (e.g. the Time-Out Timer's warning) can still be used
-// while it's open; it destroys itself when closed.
-class ReporterFilterEditor : public wxDialog
+// Asks for the name and description to save a filter under, showing the
+// conditions it's going to have.
+class SaveFilterDialog : public wxDialog
 {
 public:
-    struct Callbacks
-    {
-        // How many stations the conditions would leave listed, of how many.
-        std::function<std::pair<int, int>(ReporterFilter::Conditions const&)> countShown;
+    // Saves it, asking whatever needs to be asked. The dialog stays open if
+    // this returns false.
+    using Save = std::function<bool(SaveFilterDialog&)>;
 
-        // The values a column currently has, to choose from (e.g. modes).
-        std::function<std::vector<wxString>(ReporterFilter::Field)> currentValues;
+    // The introduction says what saving does. The note, if there is one, is
+    // shown below the conditions.
+    SaveFilterDialog(wxWindow* parent, wxString const& introduction, wxString const& name,
+                     wxString const& description, std::vector<wxString> const& conditions, wxString const& note,
+                     Save save);
 
-        // Whether there's already a filter with a name, whatever its case.
-        std::function<bool(wxString const&)> isNameTaken;
-
-        // Saves the filter, in place of the one being edited if replace is
-        // set (i.e. not for a new one, or Save as new). The editor stays
-        // open if this returns false.
-        std::function<bool(ReporterFilterEditor&, bool replace)> save;
-
-        // The editor has closed (and is about to be destroyed).
-        std::function<void()> closed;
-    };
-
-    // Edits a filter, or makes a new one if it has no name. The idle time is
-    // what an Idle condition starts with.
-    ReporterFilterEditor(wxWindow* parent, ReporterFilter::NamedSet const& filter, bool metricDistances,
-                         bool frequencyInKhz, int idleMinutes, Callbacks callbacks);
-
-    // What's in the editor now.
-    ReporterFilter::NamedSet getFilter() const;
-
-    // Stops it calling back, for when what it calls back is going away.
-    void detach() { callbacks_ = Callbacks(); }
+    wxString getName() const;
+    wxString getDescription() const;
 
 private:
-    // A row as shown: the value is as typed, in the units shown.
-    struct RowState
-    {
-        ReporterFilter::Field field;
-        ReporterFilter::Op op;
-        wxString shown;
-        wxString before; // what was shown before the last change
-    };
-
-    // The lists are read-only combo boxes, as in the FreeDV Reporter window,
-    // rather than wxChoice: on GTK a wxChoice opens over the current item and
-    // releasing the mouse button picks whatever is under it.
-    struct RowControls
-    {
-        wxToggleButton* selector; // the row's number; pressed if it's selected
-        wxComboBox* field;
-        wxComboBox* op;
-        wxComboBox* value;
-        wxStaticText* unit;
-    };
-
-    wxString originalName_; // empty for a new filter
-    std::vector<RowState> rows_;
-    std::vector<RowControls> rowControls_;
-    int selectedRow_;
-
-    // What had the keyboard focus when a row's button was last used. On macOS
-    // buttons don't take it, so it can still be a text box.
-    wxWindow* focusWhenPicked_;
-    bool metricDistances_;
-    bool frequencyInKhz_;
-    int idleMinutes_;
-    Callbacks callbacks_;
-
     wxTextCtrl* name_;
     wxTextCtrl* description_;
-    wxScrolledWindow* rowPanel_;
-    wxFlexGridSizer* rowSizer_;
-    wxButton* addButton_;
-    wxButton* removeButton_;
-    wxStaticText* statusText_;
-    wxButton* saveAsNewButton_;
+    wxStaticText* status_;
     wxButton* saveButton_;
+    Save save_;
 
-    void rebuildRows_();
-    void refreshRow_(int index);
-    void selectRow_(int index);
-    void addRow_();
-    void removeSelectedRow_();
     void updateState_();
-
-    // The comparisons a row can choose from.
-    std::vector<ReporterFilter::Op> opsFor_(RowState const& row) const;
-
-    // Whether a row's value has still to be filled in, and the condition it
-    // stands for; false if its value isn't usable (e.g. a distance that
-    // isn't a number).
-    static bool isIncomplete_(RowState const& row);
-    bool rowCondition_(RowState const& row, ReporterFilter::Condition& condition) const;
-
-    wxString enteredName_() const;
-
-    void save_(bool replace);
-    void onCharHook_(wxKeyEvent& event);
 };
 
 // Asks for the value of a Quick Filter condition, set from a column's
@@ -149,16 +67,25 @@ public:
     // the value can't be used (e.g. a distance that isn't a number).
     using CountShown = std::function<bool(wxString const& value, std::pair<int, int>& counts)>;
 
+    // If there are choices, they're listed as well as being able to type a
+    // value. Choosing one replaces what's there or, if there can be several,
+    // is added to it.
     QuickFilterValueDialog(wxWindow* parent, wxString const& prompt, wxString const& value, bool upperCase,
-                           CountShown countShown);
+                           std::vector<wxString> const& choices, bool severalValues, CountShown countShown);
 
     wxString getValue() const;
 
 private:
-    wxTextCtrl* value_;
+    wxTextEntry* value_; // a text box or, with choices, a combo box
     wxStaticText* count_;
     CountShown countShown_;
 
+    // What's in the box, and what was before the last change.
+    wxString shown_;
+    wxString before_;
+
+    void valueChanged_();
+    void addChoice_(wxComboBox* list);
     void updateCount_();
 };
 

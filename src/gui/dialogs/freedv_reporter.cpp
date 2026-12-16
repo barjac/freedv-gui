@@ -276,6 +276,8 @@ FreeDVReporterDialog::FreeDVReporterDialog(wxWindow* parent, wxWindowID id, cons
         SetTitle(wxString::Format("%s (%s)", _("FreeDV Reporter"), wxGetApp().customConfigFileName));
     }
 
+    title_ = GetTitle();
+
     // Create top-level of control hierarchy.
     wxFlexGridSizer* sectionSizer = new wxFlexGridSizer(2, 1, 0, 0);
     sectionSizer->AddGrowableRow(0);
@@ -519,10 +521,13 @@ FreeDVReporterDialog::FreeDVReporterDialog(wxWindow* parent, wxWindowID id, cons
 
     auto manageFiltersMenu = new wxMenu();
     menuBar_->Append(manageFiltersMenu, _("Manage Filters"));
-    newFilterMenuItem_ = manageFiltersMenu->Append(wxID_ANY, _("New..."));
-    this->Bind(wxEVT_MENU, &FreeDVReporterDialog::OnNewFilter, this, newFilterMenuItem_->GetId());
-    editFilterMenuItem_ = manageFiltersMenu->Append(wxID_ANY, _("Edit..."));
+    saveFilterMenuItem_ = manageFiltersMenu->Append(wxID_ANY, _("Save filter as..."),
+                                                    _("Save the full current filter state as a new filter"));
+    this->Bind(wxEVT_MENU, &FreeDVReporterDialog::OnSaveFilter, this, saveFilterMenuItem_->GetId());
+    editFilterMenuItem_ = manageFiltersMenu->Append(wxID_ANY, _("Edit"));
     this->Bind(wxEVT_MENU, &FreeDVReporterDialog::OnEditFilter, this, editFilterMenuItem_->GetId());
+    cancelEditMenuItem_ = manageFiltersMenu->Append(wxID_ANY, _("Cancel editing"));
+    this->Bind(wxEVT_MENU, &FreeDVReporterDialog::OnCancelEditFilter, this, cancelEditMenuItem_->GetId());
     deleteFilterMenuItem_ = manageFiltersMenu->Append(wxID_ANY, _("Delete"));
     this->Bind(wxEVT_MENU, &FreeDVReporterDialog::OnDeleteFilter, this, deleteFilterMenuItem_->GetId());
     manageFiltersMenu->AppendSeparator();
@@ -764,13 +769,6 @@ void FreeDVReporterDialog::stopTrackingPosition()
 
 FreeDVReporterDialog::~FreeDVReporterDialog()
 {
-    if (filterEditor_ != nullptr)
-    {
-        filterEditor_->detach();
-        filterEditor_->Destroy();
-        filterEditor_ = nullptr;
-    }
-
     m_highlightClearTimer->Stop();
     delete m_highlightClearTimer;
     
@@ -1049,7 +1047,6 @@ void FreeDVReporterDialog::OnOK(wxCommandEvent&)
     wxGetApp().appConfiguration.reportingUserMsgColWidth = userMsgCol->GetWidth();
 
     wxGetApp().appConfiguration.reporterWindowVisible = false;
-    closeFilterEditor_();
     Hide();
 }
 
@@ -1109,7 +1106,6 @@ void FreeDVReporterDialog::OnClose(wxCloseEvent&)
     wxGetApp().appConfiguration.reportingUserMsgColWidth = userMsgCol->GetWidth();
     
     wxGetApp().appConfiguration.reporterWindowVisible = false;
-    closeFilterEditor_();
     Hide();
 }
 
@@ -1862,7 +1858,7 @@ void FreeDVReporterDialog::loadFilters_()
     chosenFilter_ = config.freedvReporterSavedFilterName;
     auto filter = filterStore_->find(chosenFilter_);
     if (filter == nullptr) chosenFilter_.Clear();
-    chosenFilterOn_ = filter != nullptr && config.freedvReporterSavedFilterEnabled;
+    chosenFilterOn_ = filter != nullptr && config.freedvReporterSavedFilterEnabled && !isEditing_();
 
     FreeDVReporterDataModel* model = static_cast<FreeDVReporterDataModel*>(spotsDataModel_.get());
     model->setSavedFilterConditions(chosenFilterOn_ ? filter->conditions : ReporterFilter::Conditions());
@@ -2000,14 +1996,16 @@ void FreeDVReporterDialog::updateFilterMenus_()
         entry.first->Check(entry.second == chosenFilter_);
     }
 
-    // While a filter's being edited, nothing else can change the filters'
-    // files under it.
+    // While a filter's being edited, another can't be chosen, nor can
+    // anything else change the filters' files.
     bool isChosen = !chosenFilter_.IsEmpty();
-    bool editing = filterEditor_ != nullptr;
-    newFilterMenuItem_->Enable(!editing);
+    bool editing = isEditing_();
+    for (auto& entry : filterMenuNames_) entry.first->Enable(!editing);
+    saveFilterMenuItem_->Enable(canSaveFilter_());
     importFilterMenuItem_->Enable(!editing);
     restoreExamplesMenuItem_->Enable(!editing);
     editFilterMenuItem_->Enable(isChosen && !editing);
+    cancelEditMenuItem_->Enable(editing);
     deleteFilterMenuItem_->Enable(isChosen && !editing);
     exportFilterMenuItem_->Enable(isChosen);
 }
@@ -2020,7 +2018,7 @@ void FreeDVReporterDialog::updateFilterToggle_()
     FreeDVReporterDataModel* model = static_cast<FreeDVReporterDataModel*>(spotsDataModel_.get());
     auto& quickFilter = model->getQuickFilterConditions();
 
-    m_filterToggle->Enable(!chosenFilter_.IsEmpty());
+    m_filterToggle->Enable(!chosenFilter_.IsEmpty() && !isEditing_());
     m_filterToggle->SetValue(chosenFilterOn_);
     m_filterToggle->SetBackgroundColour(chosenFilterOn_ ? AMBER : wxNullColour);
     m_filterToggle->SetForegroundColour(chosenFilterOn_ ? *wxBLACK : wxNullColour);
@@ -2068,7 +2066,9 @@ void FreeDVReporterDialog::updateFilterToggle_()
         {
             auto field = (ReporterFilter::Field)col;
             if (std::none_of(quickFilter.begin(), quickFilter.end(),
-                             [field](ReporterFilter::Condition const& c) { return c.field == field; })) continue;
+                             [field](ReporterFilter::Condition const& c) {
+                                 return ReporterFilter::ColumnOf(c.field) == field;
+                             })) continue;
             if (!columns.IsEmpty()) columns += ", ";
             columns += wxGetTranslation(ReporterFilter::FieldLabel(field));
         }
@@ -2110,96 +2110,131 @@ void FreeDVReporterDialog::OnQuickFilterToggle(wxCommandEvent&)
     setQuickFilterOn_(m_quickFilterToggle->GetValue());
 }
 
-void FreeDVReporterDialog::OnNewFilter(wxCommandEvent&)
-{
-    editFilter_({});
-}
-
 void FreeDVReporterDialog::OnEditFilter(wxCommandEvent&)
 {
     auto filter = filterStore_->find(chosenFilter_);
-    if (filter != nullptr) editFilter_(ReporterFilter::NamedSet(*filter));
-}
-
-void FreeDVReporterDialog::editFilter_(ReporterFilter::NamedSet const& filter)
-{
-    if (filterEditor_ != nullptr)
-    {
-        filterEditor_->Raise();
-        return;
-    }
+    if (filter == nullptr || isEditing_()) return;
 
     FreeDVReporterDataModel* model = static_cast<FreeDVReporterDataModel*>(spotsDataModel_.get());
-    auto& config = wxGetApp().appConfiguration.reportingConfiguration;
+    if (!model->getQuickFilterConditions().empty())
+    {
+        wxMessageDialog question(this,
+            wxString::Format(_("Editing \"%s\" uses the Quick Filter, so clears the one you have now."), filter->name),
+            _("Edit Filter"), wxYES_NO | wxICON_QUESTION);
+        question.SetYesNoLabels(_("Edit"), _("Cancel"));
+        if (ShowMessageDialog(question) != wxID_YES) return;
+    }
 
-    ReporterFilterEditor::Callbacks callbacks;
-    callbacks.countShown = [model](ReporterFilter::Conditions const& conditions) {
-        return model->countShownWith(conditions);
-    };
-    callbacks.currentValues = [model](ReporterFilter::Field field) {
-        return model->currentValues(field);
-    };
-    callbacks.isNameTaken = [this](wxString const& name) {
-        return filterStore_->isNameTaken(name);
-    };
-    callbacks.save = [this, original = filter.name](ReporterFilterEditor& editor, bool replace) {
-        auto edited = editor.getFilter();
-        if (!filterStore_->save(edited, replace ? original : wxString()))
-        {
-            wxMessageBox(wxString::Format(_("Couldn't save the filter in %s."), filterStore_->getFolder()),
-                         _("Save Filter"), wxOK | wxICON_ERROR, &editor);
-            return false;
-        }
-
-        // It's turned on, unless it conflicts with the Quick Filter in use
-        // and that's to be kept.
-        bool turnOn = true;
-        bool clearQuickFilter = false;
-        if (conflictsWithQuickFilter_(edited.conditions))
-        {
-            wxMessageDialog question(&editor,
-                wxString::Format(_("\"%s\" has been saved, but it conflicts with your Quick Filter."), edited.name),
-                _("Save Filter"), wxYES_NO | wxICON_QUESTION);
-            question.SetYesNoLabels(_("Keep Quick Filter"), _("Use Saved Filter"));
-            turnOn = clearQuickFilter = ShowMessageDialog(question) == wxID_NO;
-        }
-
-        if (turnOn)
-        {
-            useFilter_(edited.name, true);
-        }
-        else if (replace && !original.IsEmpty() && original == chosenFilter_)
-        {
-            // What was edited was in use: it can't be on now, but it's still
-            // the one chosen.
-            useFilter_(edited.name, false);
-        }
-        else
-        {
-            // A new one isn't turned on, and whatever was in use stays as it was.
-            useFilter_(wxString(chosenFilter_), chosenFilterOn_);
-        }
-        if (clearQuickFilter) setQuickFilter_({});
-        rebuildFilterMenu_();
-        return true;
-    };
-
-    callbacks.closed = [this]() {
-        filterEditor_ = nullptr;
-        updateFilterMenus_();
-    };
-
-    // Not modal, so that the rest of FreeDV can be used meanwhile: on air,
-    // the Time-Out Timer's warning has to be answerable.
-    filterEditor_ = new ReporterFilterEditor(this, filter, config.useMetricDistances, config.reportingFrequencyAsKhz,
-                                             config.freedvReporterMaxIdleMinutes, callbacks);
-    updateFilterMenus_();
-    filterEditor_->Show();
+    // (Not by useFilter_(), which would save that it's off.)
+    editedFilter_ = *filter;
+    chosenFilterOn_ = false;
+    model->setSavedFilterConditions({});
+    setQuickFilter_(editedFilter_.conditions);
+    updateTitle_();
 }
 
-void FreeDVReporterDialog::closeFilterEditor_()
+void FreeDVReporterDialog::OnCancelEditFilter(wxCommandEvent&)
 {
-    if (filterEditor_ != nullptr) filterEditor_->Close();
+    editedFilter_ = ReporterFilter::NamedSet();
+    setQuickFilter_({});
+    if (!chosenFilter_.IsEmpty())
+    {
+        // On again, if it was.
+        useFilter_(wxString(chosenFilter_),
+                   wxGetApp().appConfiguration.reportingConfiguration.freedvReporterSavedFilterEnabled);
+    }
+    updateTitle_();
+}
+
+void FreeDVReporterDialog::updateTitle_()
+{
+    wxString title = title_;
+    if (isEditing_())
+    {
+        wxString name = editedFilter_.name;
+        if (!editedFilter_.description.IsEmpty())
+        {
+            name += wxString::FromUTF8("  \xe2\x80\x93  ") + editedFilter_.description;
+        }
+        // TRANSLATORS: In the window's title; %s is a Saved Filter's name and description.
+        title += " - " + wxString::Format(_("Editing Filter: %s"), name);
+    }
+    if (title != GetTitle()) SetTitle(title);
+}
+
+void FreeDVReporterDialog::OnSaveFilter(wxCommandEvent&)
+{
+    saveFilter_();
+}
+
+bool FreeDVReporterDialog::canSaveFilter_()
+{
+    // What's saved is what the list shows, so not a Quick Filter that's off.
+    FreeDVReporterDataModel* model = static_cast<FreeDVReporterDataModel*>(spotsDataModel_.get());
+    return model->isQuickFilterOn() && !model->getQuickFilterConditions().empty();
+}
+
+void FreeDVReporterDialog::saveFilter_()
+{
+    if (!canSaveFilter_()) return;
+
+    FreeDVReporterDataModel* model = static_cast<FreeDVReporterDataModel*>(spotsDataModel_.get());
+    auto conditions = ReporterFilter::Combine(activeSavedFilterConditions_(), model->getQuickFilterConditions());
+    std::vector<wxString> inWords;
+    inWords.reserve(conditions.size());
+    for (auto& condition : conditions)
+    {
+        inWords.push_back(wxGetTranslation(ReporterFilter::FieldLabel(condition.field)) + " " +
+                          describeCondition_(condition));
+    }
+
+    wxString introduction = isEditing_() ?
+        wxString::Format(_("Save your changes to \"%s\", or change the name to save a new filter."), editedFilter_.name) :
+        _("Save the full current filter state as a new filter.");
+    wxString note;
+    if (chosenFilterOn_)
+    {
+        note = wxString::Format(_("This includes the conditions of Saved Filter \"%s\"."), chosenFilter_);
+    }
+
+    SaveFilterDialog dialog(this, introduction, editedFilter_.name, editedFilter_.description, inWords, note,
+                            [this, &conditions](SaveFilterDialog& d) { return saveFilterAs_(d, conditions); });
+    dialog.ShowModal();
+}
+
+bool FreeDVReporterDialog::saveFilterAs_(SaveFilterDialog& dialog, ReporterFilter::Conditions const& conditions)
+{
+    ReporterFilter::NamedSet filter;
+    filter.name = dialog.getName();
+    filter.description = dialog.getDescription();
+    filter.conditions = conditions;
+
+    // (Saving what's being edited under its own name is what was asked for.)
+    bool isEdited = isEditing_() && filter.name.CmpNoCase(editedFilter_.name) == 0;
+    bool isTaken = filterStore_->isNameTaken(filter.name);
+    if (isTaken && !isEdited)
+    {
+        wxMessageDialog question(&dialog,
+            wxString::Format(_("There's already a filter called \"%s\". Overwrite it?"), filter.name),
+            _("Save Filter"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
+        question.SetYesNoLabels(_("Overwrite"), _("Back"));
+        if (ShowMessageDialog(question) != wxID_YES) return false;
+    }
+
+    if (!filterStore_->save(filter, isTaken ? filter.name : wxString()))
+    {
+        wxMessageBox(wxString::Format(_("Couldn't save the filter in %s."), filterStore_->getFolder()),
+                     _("Save Filter"), wxOK | wxICON_ERROR, &dialog);
+        return false;
+    }
+
+    // It takes over from the Quick Filter, so the list stays as it is.
+    editedFilter_ = ReporterFilter::NamedSet();
+    useFilter_(filter.name, true);
+    setQuickFilter_({});
+    rebuildFilterMenu_();
+    updateTitle_();
+    return true;
 }
 
 void FreeDVReporterDialog::OnDeleteFilter(wxCommandEvent&)
@@ -2394,9 +2429,11 @@ void FreeDVReporterDialog::updateColumnFilterIndicators_()
         wxString conditions;
         for (auto& condition : model->getQuickFilterConditions())
         {
-            if ((int)condition.field != col) continue;
+            if ((int)ReporterFilter::ColumnOf(condition.field) != col) continue;
             if (!conditions.IsEmpty()) conditions += ", ";
-            conditions += describeCondition_(condition);
+            // TRANSLATORS: %s is e.g. "less than 30 minutes".
+            conditions += condition.field == ReporterFilter::Field::IDLE ?
+                wxString::Format(_("idle %s"), describeCondition_(condition)) : describeCondition_(condition);
         }
         bool hasFilter = !conditions.IsEmpty();
         bool on = model->isQuickFilterOn();
@@ -2443,7 +2480,7 @@ void FreeDVReporterDialog::updateColumnFilterIndicators_()
 wxString FreeDVReporterDialog::describeCondition_(ReporterFilter::Condition const& condition)
 {
     auto& config = wxGetApp().appConfiguration.reportingConfiguration;
-    wxString text = wxGetTranslation(ReporterFilter::EditorOpLabel(condition.op));
+    wxString text = wxGetTranslation(ReporterFilter::OpWords(condition.op));
     if (!ReporterFilter::NeedsValue(condition.op)) return text;
 
     wxString value = ReporterFilter::ToDisplayValue(condition.field, condition.value, config.useMetricDistances,
@@ -2460,6 +2497,124 @@ wxString FreeDVReporterDialog::describeCondition_(ReporterFilter::Condition cons
                        condition.field == ReporterFilter::Field::SNR;
     if (!unit.IsEmpty()) value += (abbreviated ? "" : " ") + unit;
     return text + " " + value;
+}
+
+void FreeDVReporterDialog::setQuickCondition_(ReporterFilter::Field field, ReporterFilter::Op op, int existing)
+{
+    bool metric = wxGetApp().appConfiguration.reportingConfiguration.useMetricDistances;
+    bool khz = wxGetApp().appConfiguration.reportingConfiguration.reportingFrequencyAsKhz;
+    FreeDVReporterDataModel* m = static_cast<FreeDVReporterDataModel*>(m_listSpots->GetModel());
+    auto newConditions = m->getQuickFilterConditions();
+    ReporterFilter::Condition condition {field, op, wxEmptyString};
+
+    bool replacing = existing >= 0 && existing < (int)newConditions.size();
+    auto withCondition = [newConditions, existing, replacing](ReporterFilter::Condition const& added) {
+        auto result = newConditions;
+        if (replacing)
+        {
+            result[existing] = added;
+        }
+        else
+        {
+            result.push_back(added);
+        }
+        return result;
+    };
+
+    wxString value = replacing ?
+        ReporterFilter::ToDisplayValue(field, newConditions[existing].value, metric, khz) : wxString();
+    if (field == ReporterFilter::Field::IDLE && !replacing)
+    {
+        value = wxString::Format("%d",
+            wxGetApp().appConfiguration.reportingConfiguration.freedvReporterMaxIdleMinutes.get());
+    }
+
+    // What can be chosen, where there's a short list.
+    std::vector<wxString> choices;
+    if (field == ReporterFilter::Field::STATUS || field == ReporterFilter::Field::TX_MODE ||
+        field == ReporterFilter::Field::VERSION)
+    {
+        choices = m->currentValues(field);
+    }
+    while (true)
+    {
+        if (ReporterFilter::NeedsValue(op))
+        {
+            wxString prompt = _("Enter value for Quick Filter:");
+            wxString unit = ReporterFilter::UnitLabel(field, metric, khz);
+            if (!unit.IsEmpty())
+            {
+                // TRANSLATORS: %s is a unit, e.g. "km" or "minutes".
+                prompt = wxString::Format(_("Enter value for Quick Filter (%s):"), unit);
+            }
+            if (ReporterFilter::AllowsSeveralValues(field))
+            {
+                prompt += "\n" + wxString(_("Separate several values with spaces."));
+            }
+            if (field == ReporterFilter::Field::IDLE)
+            {
+                prompt += "\n" + wxString(_("Time since the station last transmitted or, if it hasn't yet, since it connected."));
+            }
+            if (chosenFilterOn_)
+            {
+                prompt += "\n" + wxString::Format(_("Temporarily combined with Saved Filter \"%s\""), chosenFilter_);
+            }
+
+            // How many stations would be listed with the value typed.
+            auto countShown = [this, field, op, metric, khz, withCondition](wxString const& shown,
+                                                                            std::pair<int, int>& counts) {
+                ReporterFilter::Condition typed {field, op, wxEmptyString};
+                wxString entered = ReporterFilter::IsCallsign(field) ? shown.Upper() : shown;
+                if (!ReporterFilter::FromDisplayValue(field, entered, metric, khz, typed.value) ||
+                    !ReporterFilter::IsUsable(typed))
+                {
+                    return false;
+                }
+                auto all = withCondition(typed);
+                auto saved = activeSavedFilterConditions_();
+                all.insert(all.end(), saved.begin(), saved.end());
+                FreeDVReporterDataModel* m = static_cast<FreeDVReporterDataModel*>(m_listSpots->GetModel());
+                counts = m->countShownWith(all);
+                return true;
+            };
+
+            QuickFilterValueDialog dlg(this, prompt, value, ReporterFilter::IsCallsign(field), choices,
+                                       ReporterFilter::AllowsSeveralValues(field), countShown);
+            if (dlg.ShowModal() != wxID_OK) return;
+            value = dlg.getValue();
+            if (ReporterFilter::IsCallsign(field)) value.MakeUpper();
+            if (!ReporterFilter::FromDisplayValue(field, value, metric, khz, condition.value) ||
+                !ReporterFilter::IsUsable(condition))
+            {
+                wxMessageBox(_("This column's filter needs a number (0 or more for minutes)."),
+                             _("Quick Filter"), wxOK | wxICON_WARNING, this);
+                return;
+            }
+        }
+
+        // No station could ever match both this and the Saved Filter
+        // that's on: rather than an empty list, say so. Back goes
+        // back to the value, if there is one.
+        auto result = withCondition(condition);
+        if (ReporterFilter::Conflict(activeSavedFilterConditions_(), result))
+        {
+            wxString message = _("Your Quick Filter conflicts and can't be applied.");
+            if (!ReporterFilter::NeedsValue(op))
+            {
+                wxMessageBox(message, _("Quick Filter"), wxOK | wxICON_WARNING, this);
+                return;
+            }
+            // (OK is the usual Yes, so the buttons are where they're
+            // expected to be.)
+            wxMessageDialog conflict(this, message, _("Quick Filter"), wxYES_NO | wxICON_WARNING);
+            conflict.SetYesNoLabels(_("OK"), _("Back"));
+            if (ShowMessageDialog(conflict) == wxID_NO) continue;
+            return;
+        }
+
+        setQuickFilter_(result);
+        return;
+    }
 }
 
 void FreeDVReporterDialog::OnColumnHeaderRightClick(wxDataViewEvent& event)
@@ -2480,123 +2635,57 @@ void FreeDVReporterDialog::OnColumnHeaderRightClick(wxDataViewEvent& event)
     // Choosing one sets (or changes) its value, so a column can have
     // several, e.g. a range of distances.
     wxMenu menu;
-    for (auto op : ReporterFilter::OpsFor(field))
-    {
-        int existing = -1;
+    auto addComparison = [&](ReporterFilter::Field conditionField, ReporterFilter::Op op, wxString const& label) {
+        std::vector<int> existing;
         for (int index = 0; index < (int)conditions.size(); index++)
         {
-            if (conditions[index].field == field && conditions[index].op == op) existing = index;
+            if (conditions[index].field == conditionField && conditions[index].op == op) existing.push_back(index);
         }
+        bool isSet = !existing.empty();
+        if (!isSet) existing.push_back(-1);
 
-        auto menuItem = menu.Append(wxID_ANY, wxGetTranslation(ReporterFilter::OpLabel(op)), wxEmptyString, wxITEM_CHECK);
-        menuItem->Check(existing >= 0);
-        menu.Bind(wxEVT_MENU, [this, field, op, existing, metric, khz](wxCommandEvent&) {
-            FreeDVReporterDataModel* m = static_cast<FreeDVReporterDataModel*>(m_listSpots->GetModel());
-            auto newConditions = m->getQuickFilterConditions();
-            ReporterFilter::Condition condition {field, op, wxEmptyString};
-
-            bool replacing = existing >= 0 && existing < (int)newConditions.size();
-            auto withCondition = [newConditions, existing, replacing](ReporterFilter::Condition const& added) {
-                auto result = newConditions;
-                if (replacing)
-                {
-                    result[existing] = added;
-                }
-                else
-                {
-                    result.push_back(added);
-                }
-                return result;
-            };
-
-            wxString value = replacing ?
-                ReporterFilter::ToDisplayValue(field, newConditions[existing].value, metric, khz) : wxString();
-            while (true)
+        // (A Saved Filter that's being edited can have more than one of a
+        // kind: each is listed, with its value.)
+        for (int index : existing)
+        {
+            wxString text = label;
+            if (existing.size() > 1)
             {
-                if (ReporterFilter::NeedsValue(op))
-                {
-                    wxString prompt = _("Enter value for Quick Filter:");
-                    wxString unit = ReporterFilter::UnitLabel(field, metric, khz);
-                    if (!unit.IsEmpty())
-                    {
-                        // TRANSLATORS: %s is a unit, e.g. "km" or "minutes".
-                        prompt = wxString::Format(_("Enter value for Quick Filter (%s):"), unit);
-                    }
-                    if (ReporterFilter::AllowsSeveralValues(field))
-                    {
-                        prompt += "\n" + wxString(_("Separate several values with spaces."));
-                    }
-                    if (chosenFilterOn_)
-                    {
-                        prompt += "\n" + wxString::Format(_("Temporarily combined with Saved Filter \"%s\""), chosenFilter_);
-                    }
-
-                    // How many stations would be listed with the value typed.
-                    auto countShown = [this, field, op, metric, khz, withCondition](wxString const& shown,
-                                                                                    std::pair<int, int>& counts) {
-                        ReporterFilter::Condition typed {field, op, wxEmptyString};
-                        wxString entered = ReporterFilter::IsCallsign(field) ? shown.Upper() : shown;
-                        if (!ReporterFilter::FromDisplayValue(field, entered, metric, khz, typed.value) ||
-                            !ReporterFilter::IsUsable(typed))
-                        {
-                            return false;
-                        }
-                        auto all = withCondition(typed);
-                        auto saved = activeSavedFilterConditions_();
-                        all.insert(all.end(), saved.begin(), saved.end());
-                        FreeDVReporterDataModel* m = static_cast<FreeDVReporterDataModel*>(m_listSpots->GetModel());
-                        counts = m->countShownWith(all);
-                        return true;
-                    };
-
-                    QuickFilterValueDialog dlg(this, prompt, value, ReporterFilter::IsCallsign(field), countShown);
-                    if (dlg.ShowModal() != wxID_OK) return;
-                    value = dlg.getValue();
-                    if (ReporterFilter::IsCallsign(field)) value.MakeUpper();
-                    if (!ReporterFilter::FromDisplayValue(field, value, metric, khz, condition.value) ||
-                        !ReporterFilter::IsUsable(condition))
-                    {
-                        wxMessageBox(_("This column's filter needs a number (0 or more for minutes)."),
-                                     _("Quick Filter"), wxOK | wxICON_WARNING, this);
-                        return;
-                    }
-                }
-
-                // No station could ever match both this and the Saved Filter
-                // that's on: rather than an empty list, say so. Back goes
-                // back to the value, if there is one.
-                auto result = withCondition(condition);
-                if (ReporterFilter::Conflict(activeSavedFilterConditions_(), result))
-                {
-                    wxString message = _("Your Quick Filter conflicts and can't be applied.");
-                    if (!ReporterFilter::NeedsValue(op))
-                    {
-                        wxMessageBox(message, _("Quick Filter"), wxOK | wxICON_WARNING, this);
-                        return;
-                    }
-                    // (OK is the usual Yes, so the buttons are where they're
-                    // expected to be.)
-                    wxMessageDialog conflict(this, message, _("Quick Filter"), wxYES_NO | wxICON_WARNING);
-                    conflict.SetYesNoLabels(_("OK"), _("Back"));
-                    if (ShowMessageDialog(conflict) == wxID_NO) continue;
-                    return;
-                }
-
-                setQuickFilter_(result);
-                return;
+                text += ": " + wxControl::EscapeMnemonics(
+                    ReporterFilter::ToDisplayValue(conditionField, conditions[index].value, metric, khz));
             }
-        }, menuItem->GetId());
+            auto menuItem = menu.Append(wxID_ANY, text, wxEmptyString, wxITEM_CHECK);
+            menuItem->Check(isSet);
+            menu.Bind(wxEVT_MENU, [this, conditionField, op, index](wxCommandEvent&) {
+                setQuickCondition_(conditionField, op, index);
+            }, menuItem->GetId());
+        }
+    };
+    for (auto op : ReporterFilter::OpsFor(field))
+    {
+        addComparison(field, op, wxGetTranslation(ReporterFilter::OpLabel(op)));
+    }
+    if (field == ReporterFilter::ColumnOf(ReporterFilter::Field::IDLE))
+    {
+        // Idle time isn't a column, but this is the nearest to it.
+        menu.AppendSeparator();
+        addComparison(ReporterFilter::Field::IDLE, ReporterFilter::Op::LESS_THAN, _("Idle less than (minutes)"));
+        addComparison(ReporterFilter::Field::IDLE, ReporterFilter::Op::MORE_THAN, _("Idle more than (minutes)"));
     }
 
     menu.AppendSeparator();
     auto clearItem = menu.Append(wxID_ANY, _("Remove this column from Quick Filter"));
     clearItem->Enable(std::any_of(conditions.begin(), conditions.end(),
-                                  [field](ReporterFilter::Condition const& c) { return c.field == field; }));
+                                  [field](ReporterFilter::Condition const& c) {
+                                      return ReporterFilter::ColumnOf(c.field) == field;
+                                  }));
     menu.Bind(wxEVT_MENU, [this, field](wxCommandEvent&) {
         FreeDVReporterDataModel* m = static_cast<FreeDVReporterDataModel*>(m_listSpots->GetModel());
         auto newConditions = m->getQuickFilterConditions();
         newConditions.erase(std::remove_if(newConditions.begin(), newConditions.end(),
-                                           [field](ReporterFilter::Condition const& c) { return c.field == field; }),
+                                           [field](ReporterFilter::Condition const& c) {
+                                               return ReporterFilter::ColumnOf(c.field) == field;
+                                           }),
                             newConditions.end());
         setQuickFilter_(newConditions);
     }, clearItem->GetId());
@@ -2604,6 +2693,16 @@ void FreeDVReporterDialog::OnColumnHeaderRightClick(wxDataViewEvent& event)
     auto clearAllItem = menu.Append(wxID_ANY, _("Clear all columns from Quick Filter"));
     clearAllItem->Enable(!conditions.empty());
     menu.Bind(wxEVT_MENU, [this](wxCommandEvent&) { setQuickFilter_({}); }, clearAllItem->GetId());
+
+    menu.AppendSeparator();
+    auto saveItem = menu.Append(wxID_ANY, _("Save filter as..."), _("Save the full current filter state as a new filter"));
+    saveItem->Enable(canSaveFilter_());
+    menu.Bind(wxEVT_MENU, &FreeDVReporterDialog::OnSaveFilter, this, saveItem->GetId());
+    if (isEditing_())
+    {
+        auto cancelItem = menu.Append(wxID_ANY, _("Cancel editing"));
+        menu.Bind(wxEVT_MENU, &FreeDVReporterDialog::OnCancelEditFilter, this, cancelItem->GetId());
+    }
 
     ShowPopupMenu(m_listSpots, &menu);
     event.Skip();

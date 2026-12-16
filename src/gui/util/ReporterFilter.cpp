@@ -68,7 +68,7 @@ struct OpInfo
     ReporterFilter::Op op;
     const char* key;
     const char* label;
-    const char* editorLabel;
+    const char* words;
 };
 
 // The numeric labels are the ones the column heading menu has always had.
@@ -260,18 +260,6 @@ std::vector<ReporterFilter::Op> ReporterFilter::OpsFor(Field field)
     }
 }
 
-std::vector<ReporterFilter::Op> ReporterFilter::EditorOpsFor(Field field)
-{
-    if (field != Field::IDLE && KindOf(field) == Kind::NUMBER) return {Op::LESS_THAN, Op::MORE_THAN, Op::EQUAL};
-    if (field == Field::STATUS || field == Field::TX_MODE || field == Field::VERSION) return {Op::IS, Op::IS_NOT};
-    return OpsFor(field);
-}
-
-bool ReporterFilter::MayBeEmpty(Field field, Op op)
-{
-    return field == Field::MESSAGE && (op == Op::IS || op == Op::IS_NOT);
-}
-
 bool ReporterFilter::Fits(Field field, Op op)
 {
     return opFitsField(op, field);
@@ -299,10 +287,10 @@ const char* ReporterFilter::OpLabel(Op op)
     return info != nullptr ? info->label : "";
 }
 
-const char* ReporterFilter::EditorOpLabel(Op op)
+const char* ReporterFilter::OpWords(Op op)
 {
     auto info = opInfo(op);
-    return info != nullptr ? info->editorLabel : "";
+    return info != nullptr ? info->words : "";
 }
 
 bool ReporterFilter::IsUsable(const Condition& condition)
@@ -629,6 +617,47 @@ bool ReporterFilter::Conflict(const Conditions& first, const Conditions& second)
     Conditions both = first;
     both.insert(both.end(), second.begin(), second.end());
     return !CanMatch(both);
+}
+
+ReporterFilter::Conditions ReporterFilter::Combine(const Conditions& first, const Conditions& second)
+{
+    Conditions combined = first;
+    for (auto& added : second)
+    {
+        auto merged = [&added](Condition& existing) {
+            if (existing == added) return true;
+            if (existing.field != added.field || existing.op != added.op) return false;
+
+            if (IsNegative(added.op) && AllowsSeveralValues(added.field))
+            {
+                // None of these, and none of those.
+                auto values = ValuesOf(existing);
+                for (auto& value : ValuesOf(added))
+                {
+                    bool already = std::any_of(values.begin(), values.end(), [&value](wxString const& other) {
+                        return other.CmpNoCase(value) == 0;
+                    });
+                    if (!already) existing.value += " " + value;
+                }
+                return true;
+            }
+
+            bool upperLimit = added.op == Op::LESS_THAN || added.op == Op::AT_MOST || added.op == Op::WITHIN_MINUTES;
+            bool lowerLimit = added.op == Op::MORE_THAN || added.op == Op::AT_LEAST ||
+                              added.op == Op::MORE_THAN_MINUTES_AGO;
+            double existingLimit = 0;
+            double addedLimit = 0;
+            if ((!upperLimit && !lowerLimit) || !IsUsable(existing) || !IsUsable(added) ||
+                !parseFixed(existing.value, existingLimit) || !parseFixed(added.value, addedLimit))
+            {
+                return false;
+            }
+            if (upperLimit ? addedLimit < existingLimit : addedLimit > existingLimit) existing.value = added.value;
+            return true;
+        };
+        if (std::none_of(combined.begin(), combined.end(), merged)) combined.push_back(added);
+    }
+    return combined;
 }
 
 wxString ReporterFilter::ToDisplayValue(Field field, const wxString& value, bool metricDistances, bool frequencyInKhz)

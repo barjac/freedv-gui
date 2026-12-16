@@ -42,8 +42,8 @@
 class ReporterFilter
 {
 public:
-    // The window's columns, in the same order, then what isn't a column (so
-    // can only be used in a Saved Filter, not from a column's heading).
+    // The window's columns, in the same order, then what isn't a column (see
+    // ColumnOf()).
     enum class Field
     {
         CALLSIGN = 0,
@@ -130,12 +130,14 @@ public:
         std::array<wxDateTime, NUM_FIELDS> time;
     };
 
+    // The column whose heading a field's conditions are set from: its own, or
+    // Last TX for how long a station's been idle.
+    static Field ColumnOf(Field field) { return field == Field::IDLE ? Field::LAST_TX : field; }
+
     // What can be done with a field: the operators that make sense for it,
-    // in the order they're offered by a column's heading, and the shorter
-    // list offered by the Saved Filter editor.
+    // in the order they're offered by a column's heading.
     static Kind KindOf(Field field);
     static std::vector<Op> OpsFor(Field field);
-    static std::vector<Op> EditorOpsFor(Field field);
     static bool NeedsValue(Op op);
 
     // Whether a field holds callsigns (shown and typed in upper case;
@@ -163,12 +165,8 @@ public:
     static const char* FieldLabel(Field field);
     static const char* OpLabel(Op op);
 
-    // The same in plain words, for the editor (which shows units separately).
-    static const char* EditorOpLabel(Op op);
-
-    // Whether a condition can do without a value that its op normally needs:
-    // only a message can usefully be, or not be, empty.
-    static bool MayBeEmpty(Field field, Op op);
+    // The same in plain words, for describing a condition.
+    static const char* OpWords(Op op);
 
     // Whether a station meets one condition, or all of them, at the given
     // time. A condition whose value can't be understood (e.g. "abc" for a
@@ -187,6 +185,10 @@ public:
     // Whether two lots of conditions, each of which could match on its own,
     // can't both match: a Saved Filter and a Quick Filter, say.
     static bool Conflict(const Conditions& first, const Conditions& second);
+
+    // Conditions that a station meets if it meets both lots. Two of a kind
+    // become one where they can, e.g. "less than 1000" and "less than 500".
+    static Conditions Combine(const Conditions& first, const Conditions& second);
 
     // What the window shows for a value in fixed units, and back: the
     // distance in km or miles, the frequency in kHz or MHz. Anything else is

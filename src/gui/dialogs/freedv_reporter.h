@@ -35,7 +35,7 @@
 #include <wx/tglbtn.h>
 
 class wxListBox;
-class ReporterFilterEditor;
+class SaveFilterDialog;
 
 #include "../../main.h"
 #include "defines.h"
@@ -170,8 +170,9 @@ class FreeDVReporterDialog : public wxFrame
         void OnFilterToggle(wxCommandEvent& event);
         void OnFilterChosen(wxCommandEvent& event);
         void OnQuickFilterToggle(wxCommandEvent& event);
-        void OnNewFilter(wxCommandEvent& event);
+        void OnSaveFilter(wxCommandEvent& event);
         void OnEditFilter(wxCommandEvent& event);
+        void OnCancelEditFilter(wxCommandEvent& event);
         void OnDeleteFilter(wxCommandEvent& event);
         void OnImportFilter(wxCommandEvent& event);
         void OnExportFilter(wxCommandEvent& event);
@@ -243,10 +244,11 @@ class FreeDVReporterDialog : public wxFrame
         wxMenuItem* noFiltersMenuItem_ = nullptr; // "(no saved filters)"
         std::map<int, int> columnFilterIcon_; // model column -> which funnel its heading shows
         std::map<wxMenuItem*, wxString> filterMenuNames_; // the name each stands for
-        wxMenuItem* newFilterMenuItem_ = nullptr;
+        wxMenuItem* saveFilterMenuItem_ = nullptr;
         wxMenuItem* importFilterMenuItem_ = nullptr;
         wxMenuItem* restoreExamplesMenuItem_ = nullptr;
         wxMenuItem* editFilterMenuItem_ = nullptr;
+        wxMenuItem* cancelEditMenuItem_ = nullptr;
         wxMenuItem* deleteFilterMenuItem_ = nullptr;
         wxMenuItem* exportFilterMenuItem_ = nullptr;
         wxMenuItem* showExamplesMenuItem_ = nullptr;
@@ -612,12 +614,28 @@ class FreeDVReporterDialog : public wxFrame
         void updateFilterMenus_();
         void updateFilterToggle_();
 
-        // Edits a Saved Filter, or makes a new one if it has no name.
-        void editFilter_(ReporterFilter::NamedSet const& filter);
+        // The Saved Filter being edited (no name if none is). Its conditions
+        // are in the Quick Filter, to be changed from the headings, and it's
+        // off meanwhile, as is choosing another. The configuration still says
+        // whether it was on, so that's what FreeDV starts with the next time
+        // if it's closed while editing.
+        ReporterFilter::NamedSet editedFilter_;
+        bool isEditing_() const { return !editedFilter_.name.IsEmpty(); }
 
-        // The Saved Filter editor, while it's open (only one at a time).
-        ReporterFilterEditor* filterEditor_ = nullptr;
-        void closeFilterEditor_();
+        // The window's title says what's being edited.
+        wxString title_; // what it is otherwise
+        void updateTitle_();
+
+        bool canSaveFilter_();
+
+        // Asks for a name, and saves the filters in use as one Saved Filter.
+        void saveFilter_();
+        bool saveFilterAs_(SaveFilterDialog& dialog, ReporterFilter::Conditions const& conditions);
+
+        // Sets one condition of the Quick Filter, asking for its value if it
+        // needs one: a new one or, if existing isn't negative, in place of
+        // that one.
+        void setQuickCondition_(ReporterFilter::Field field, ReporterFilter::Op op, int existing);
 };
 
 #endif // __FREEDV_REPORTER_DIALOG__
