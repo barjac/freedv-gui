@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: FreeDV 3.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/freedv/freedv-gui/issues\n"
-"POT-Creation-Date: 2026-12-23 01:00+0000\n"
+"POT-Creation-Date: 2026-12-23 01:09+0000\n"
 "PO-Revision-Date: 2026-10-06 14:00+ZONE\n"
 "Last-Translator: manotroll <manotroll@gmail.com>\n"
 "Language-Team: Brazilian Portuguese <ldpbr-"
@@ -246,8 +246,7 @@ msgstr "Voice Keyer"
 msgid "Display"
 msgstr "Mostrar"
 
-#. TRANSLATORS: Shown in the Sync box on the main window.
-#: src/gui/dialogs/dlg_options.cpp src/main.cpp src/topFrame.cpp
+#: src/gui/dialogs/dlg_options.cpp
 msgid "Modem"
 msgstr "Modem"
 
@@ -726,6 +725,17 @@ msgid "Message updates:"
 msgstr "Atualizações de mensagens:"
 
 #: src/gui/dialogs/dlg_options.cpp
+msgid "Group Box Tint"
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid ""
+"How strongly the tint colour is blended into each box's theme-derived shade. "
+"0% ignores the tint colour entirely (plain theme shade); 100% uses the tint "
+"colour as-is, with no light/dark theme adaptation."
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
 msgid "Plot settings"
 msgstr "Configurações do gráfico"
 
@@ -904,6 +914,14 @@ msgstr "Freq (Hz):"
 #: src/gui/dialogs/dlg_options.cpp
 msgid "Amplitude (pk): "
 msgstr "Amplitude (pk):"
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "Group Box Tint (Dark theme)"
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "Group Box Tint (Light theme)"
+msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
 #, fuzzy
@@ -1454,7 +1472,7 @@ msgid "RX Call"
 msgstr "Chamada RX"
 
 #: src/gui/dialogs/freedv_reporter.cpp src/gui/util/ReporterFilter.cpp
-#: src/main.cpp src/topFrame.cpp
+#: src/main.cpp src/ongui.cpp src/topFrame.cpp
 msgid "SNR"
 msgstr "SNR"
 
@@ -2427,12 +2445,6 @@ msgstr ""
 "Alternar Voice Keyer usando arquivo %s. Clique com o botão direito para ver "
 "opções adicionais."
 
-#. TRANSLATORS: %s is the name of the FreeDV mode (e.g. RADEV2, 700D).
-#: src/main.cpp src/topFrame.cpp
-#, c-format
-msgid "Mode: %s"
-msgstr "Modo: %s"
-
 #. TRANSLATORS: "unk" = unknown. The labels in the Stats box are abbreviated to save space.
 #: src/main.cpp
 msgid "Bits: unk"
@@ -2758,11 +2770,6 @@ msgstr ""
 msgid "About"
 msgstr "About"
 
-#. TRANSLATORS: "unk" = unknown.
-#: src/ongui.cpp src/topFrame.cpp
-msgid "unk"
-msgstr "desconhecido"
-
 #: src/ongui.cpp
 msgid ""
 "The radio's model is empty. This is likely due to changes in Hamlib between "
@@ -2903,6 +2910,57 @@ msgstr "Frequência de rádio (MHz)"
 #: src/ongui.cpp
 msgid "Radio Freq. (kHz)"
 msgstr "Frequência de rádio (kHz)"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Audio Recording"
+msgstr "Gravação de áudio"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Level"
+msgstr "Nivel"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Sync"
+msgstr "Sincronizar"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "FDV Reporting"
+msgstr "Relatórios FDV"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Logging"
+msgstr "Registro"
+
+#: src/ongui.cpp src/topFrame.cpp
+#, fuzzy
+msgid "Speaker Level"
+msgstr "Alto-falante e nível"
+
+#: src/ongui.cpp src/topFrame.cpp
+#, fuzzy
+msgid "TX Attenuation"
+msgstr "TX e atenuação"
+
+#: src/ongui.cpp
+#, fuzzy, c-format
+msgid "Hide %s"
+msgstr "Ocioso %d"
+
+#: src/ongui.cpp
+msgid "Move to Left Side"
+msgstr ""
+
+#: src/ongui.cpp
+msgid "Move to Right Side"
+msgstr ""
+
+#: src/ongui.cpp
+msgid "Move Up"
+msgstr "Para cima"
+
+#: src/ongui.cpp
+msgid "Move Down"
+msgstr "Para baixo"
 
 #: src/ongui.cpp
 msgid "Export FreeDV Configuration"
@@ -3093,6 +3151,11 @@ msgid "&Tools"
 msgstr "&Ferramentas"
 
 #: src/topFrame.cpp
+#, fuzzy
+msgid "&Show"
+msgstr "Mostrar"
+
+#: src/topFrame.cpp
 msgid "&Check for Updates"
 msgstr "Verifique se há atualizações"
 
@@ -3141,10 +3204,6 @@ msgid "Smooth but slow SNR estimation"
 msgstr "Estimativa de SNR suave, porém lenta."
 
 #: src/topFrame.cpp
-msgid "Level"
-msgstr "Nivel"
-
-#: src/topFrame.cpp
 #, fuzzy
 msgid ""
 "RX: Peak level of radio's audio output, TX: Peak level of microphone audio "
@@ -3154,16 +3213,10 @@ msgstr ""
 "microfoneConforme gravado pelo FreeDV (antes das configurações de AGC/nível)."
 
 #: src/topFrame.cpp
-msgid "Sync"
-msgstr "Sincronizar"
-
-#: src/topFrame.cpp
-msgid "C&enter RX"
-msgstr "Centralizar RX"
-
-#: src/topFrame.cpp
-msgid "Audio Recording"
-msgstr "Gravação de áudio"
+msgid ""
+"Shows the current FreeDV mode. Green indicates the modem is synchronised "
+"with the received signal; red indicates no sync."
+msgstr ""
 
 #: src/topFrame.cpp
 msgid "Record"
@@ -3175,20 +3228,12 @@ msgstr ""
 "Registra os sinais recebidos via rádio, bem como tudo o que for transmitido."
 
 #: src/topFrame.cpp
-msgid "Logging"
-msgstr "Registro"
-
-#: src/topFrame.cpp
 msgid "Log QSO"
 msgstr "Registro de QSO"
 
 #: src/topFrame.cpp
 msgid "Logs most recent QSO."
 msgstr "Registra o QSO mais recente."
-
-#: src/topFrame.cpp
-msgid "FDV Reporting"
-msgstr "Relatórios FDV"
 
 #: src/topFrame.cpp
 msgid ""
@@ -3207,8 +3252,13 @@ msgid "&Reset"
 msgstr "&Reiniciar"
 
 #: src/topFrame.cpp
-msgid "&Clear"
-msgstr "&Limpar"
+#, fuzzy
+msgid "Mode:"
+msgstr "Modo"
+
+#: src/topFrame.cpp
+msgid "Heard:"
+msgstr ""
 
 #: src/topFrame.cpp
 msgid "Call Sign of transmitting station will appear here"
@@ -3286,6 +3336,11 @@ msgid ""
 msgstr ""
 "Alterne entre receber e transmitir. Clique com o botão direito para opções "
 "adicionais."
+
+#: src/topFrame.cpp
+#, fuzzy
+msgid "Status:"
+msgstr "Status"
 
 #: src/topFrame.h
 msgid "FreeDV "
@@ -3383,6 +3438,19 @@ msgstr "Canais demais"
 msgid "Voice Keyer: Playing file %s to mic input"
 msgstr "Voice Keyer: Reproduzindo o arquivo %s na entrada do microfone"
 
+#, c-format
+#~ msgid "Mode: %s"
+#~ msgstr "Modo: %s"
+
+#~ msgid "unk"
+#~ msgstr "desconhecido"
+
+#~ msgid "C&enter RX"
+#~ msgstr "Centralizar RX"
+
+#~ msgid "&Clear"
+#~ msgstr "&Limpar"
+
 #, fuzzy
 #~ msgid "FreeDV Reporter Filters"
 #~ msgstr "Cores do repórter FreeDV"
@@ -3417,12 +3485,6 @@ msgstr "Voice Keyer: Reproduzindo o arquivo %s na entrada do microfone"
 #~ msgstr ""
 #~ "Faixa de níveis aceitáveis ​​(amarelo = muito baixo, verde = dentro da "
 #~ "meta, vermelho = muito alto)"
-
-#~ msgid "Move Up"
-#~ msgstr "Para cima"
-
-#~ msgid "Move Down"
-#~ msgstr "Para baixo"
 
 #~ msgid "Start Voice Keyer"
 #~ msgstr "Iniciar o Voice Keyer"

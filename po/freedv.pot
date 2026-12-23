@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: FreeDV 3.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/freedv/freedv-gui/issues\n"
-"POT-Creation-Date: 2026-12-23 01:00+0000\n"
+"POT-Creation-Date: 2026-12-23 01:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -241,8 +241,7 @@ msgstr ""
 msgid "Display"
 msgstr ""
 
-#. TRANSLATORS: Shown in the Sync box on the main window.
-#: src/gui/dialogs/dlg_options.cpp src/main.cpp src/topFrame.cpp
+#: src/gui/dialogs/dlg_options.cpp
 msgid "Modem"
 msgstr ""
 
@@ -700,6 +699,17 @@ msgid "Message updates:"
 msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
+msgid "Group Box Tint"
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid ""
+"How strongly the tint colour is blended into each box's theme-derived shade. "
+"0% ignores the tint colour entirely (plain theme shade); 100% uses the tint "
+"colour as-is, with no light/dark theme adaptation."
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
 msgid "Plot settings"
 msgstr ""
 
@@ -873,6 +883,14 @@ msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
 msgid "Amplitude (pk): "
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "Group Box Tint (Dark theme)"
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "Group Box Tint (Light theme)"
 msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
@@ -1393,7 +1411,7 @@ msgid "RX Call"
 msgstr ""
 
 #: src/gui/dialogs/freedv_reporter.cpp src/gui/util/ReporterFilter.cpp
-#: src/main.cpp src/topFrame.cpp
+#: src/main.cpp src/ongui.cpp src/topFrame.cpp
 msgid "SNR"
 msgstr ""
 
@@ -2322,12 +2340,6 @@ msgstr ""
 msgid "Toggle Voice Keyer using file %s. Right-click for additional options."
 msgstr ""
 
-#. TRANSLATORS: %s is the name of the FreeDV mode (e.g. RADEV2, 700D).
-#: src/main.cpp src/topFrame.cpp
-#, c-format
-msgid "Mode: %s"
-msgstr ""
-
 #. TRANSLATORS: "unk" = unknown. The labels in the Stats box are abbreviated to save space.
 #: src/main.cpp
 msgid "Bits: unk"
@@ -2629,11 +2641,6 @@ msgstr ""
 msgid "About"
 msgstr ""
 
-#. TRANSLATORS: "unk" = unknown.
-#: src/ongui.cpp src/topFrame.cpp
-msgid "unk"
-msgstr ""
-
 #: src/ongui.cpp
 msgid ""
 "The radio's model is empty. This is likely due to changes in Hamlib between "
@@ -2767,6 +2774,55 @@ msgstr ""
 
 #: src/ongui.cpp
 msgid "Radio Freq. (kHz)"
+msgstr ""
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Audio Recording"
+msgstr ""
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Level"
+msgstr ""
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Sync"
+msgstr ""
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "FDV Reporting"
+msgstr ""
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Logging"
+msgstr ""
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Speaker Level"
+msgstr ""
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "TX Attenuation"
+msgstr ""
+
+#: src/ongui.cpp
+#, c-format
+msgid "Hide %s"
+msgstr ""
+
+#: src/ongui.cpp
+msgid "Move to Left Side"
+msgstr ""
+
+#: src/ongui.cpp
+msgid "Move to Right Side"
+msgstr ""
+
+#: src/ongui.cpp
+msgid "Move Up"
+msgstr ""
+
+#: src/ongui.cpp
+msgid "Move Down"
 msgstr ""
 
 #: src/ongui.cpp
@@ -2956,6 +3012,10 @@ msgid "&Tools"
 msgstr ""
 
 #: src/topFrame.cpp
+msgid "&Show"
+msgstr ""
+
+#: src/topFrame.cpp
 msgid "&Check for Updates"
 msgstr ""
 
@@ -3004,25 +3064,15 @@ msgid "Smooth but slow SNR estimation"
 msgstr ""
 
 #: src/topFrame.cpp
-msgid "Level"
-msgstr ""
-
-#: src/topFrame.cpp
 msgid ""
 "RX: Peak level of radio's audio output, TX: Peak level of microphone audio "
 "from the sound card (before noise reduction/AGC/level settings)."
 msgstr ""
 
 #: src/topFrame.cpp
-msgid "Sync"
-msgstr ""
-
-#: src/topFrame.cpp
-msgid "C&enter RX"
-msgstr ""
-
-#: src/topFrame.cpp
-msgid "Audio Recording"
+msgid ""
+"Shows the current FreeDV mode. Green indicates the modem is synchronised "
+"with the received signal; red indicates no sync."
 msgstr ""
 
 #: src/topFrame.cpp
@@ -3034,19 +3084,11 @@ msgid "Records incoming over the air signals as well as anything transmitted."
 msgstr ""
 
 #: src/topFrame.cpp
-msgid "Logging"
-msgstr ""
-
-#: src/topFrame.cpp
 msgid "Log QSO"
 msgstr ""
 
 #: src/topFrame.cpp
 msgid "Logs most recent QSO."
-msgstr ""
-
-#: src/topFrame.cpp
-msgid "FDV Reporting"
 msgstr ""
 
 #: src/topFrame.cpp
@@ -3064,7 +3106,11 @@ msgid "&Reset"
 msgstr ""
 
 #: src/topFrame.cpp
-msgid "&Clear"
+msgid "Mode:"
+msgstr ""
+
+#: src/topFrame.cpp
+msgid "Heard:"
 msgstr ""
 
 #: src/topFrame.cpp
@@ -3134,6 +3180,10 @@ msgstr ""
 #: src/topFrame.cpp
 msgid ""
 "Switch between Receive and Transmit. Right-click for additional options."
+msgstr ""
+
+#: src/topFrame.cpp
+msgid "Status:"
 msgstr ""
 
 #: src/topFrame.h

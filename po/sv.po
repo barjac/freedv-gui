@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: freedv-3.0.0-dev1\n"
 "Report-Msgid-Bugs-To: https://github.com/freedv/freedv-gui/issues\n"
-"POT-Creation-Date: 2026-12-23 01:00+0000\n"
+"POT-Creation-Date: 2026-12-23 01:09+0000\n"
 "PO-Revision-Date: 2026-11-03 18:10+0100\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>\n"
 "Language-Team: Swedish <tp-sv@listor.tp-sv.se>\n"
@@ -246,8 +246,7 @@ msgstr "Röstnycklare"
 msgid "Display"
 msgstr "Visa"
 
-#. TRANSLATORS: Shown in the Sync box on the main window.
-#: src/gui/dialogs/dlg_options.cpp src/main.cpp src/topFrame.cpp
+#: src/gui/dialogs/dlg_options.cpp
 msgid "Modem"
 msgstr "Modem"
 
@@ -729,6 +728,17 @@ msgid "Message updates:"
 msgstr "Meddelandeuppdateringar:"
 
 #: src/gui/dialogs/dlg_options.cpp
+msgid "Group Box Tint"
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid ""
+"How strongly the tint colour is blended into each box's theme-derived shade. "
+"0% ignores the tint colour entirely (plain theme shade); 100% uses the tint "
+"colour as-is, with no light/dark theme adaptation."
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
 msgid "Plot settings"
 msgstr "Diagraminställningar"
 
@@ -907,6 +917,14 @@ msgstr "Frekvens (Hz):"
 #: src/gui/dialogs/dlg_options.cpp
 msgid "Amplitude (pk): "
 msgstr "Amplitud (pk): "
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "Group Box Tint (Dark theme)"
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "Group Box Tint (Light theme)"
+msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
 #, fuzzy
@@ -1452,7 +1470,7 @@ msgid "RX Call"
 msgstr "RX-samtal"
 
 #: src/gui/dialogs/freedv_reporter.cpp src/gui/util/ReporterFilter.cpp
-#: src/main.cpp src/topFrame.cpp
+#: src/main.cpp src/ongui.cpp src/topFrame.cpp
 msgid "SNR"
 msgstr "SNR"
 
@@ -2422,12 +2440,6 @@ msgstr "Stänga av"
 msgid "Toggle Voice Keyer using file %s. Right-click for additional options."
 msgstr "Växla röstnycklaren med filen %s. Högerklicka för fler alternativ."
 
-#. TRANSLATORS: %s is the name of the FreeDV mode (e.g. RADEV2, 700D).
-#: src/main.cpp src/topFrame.cpp
-#, c-format
-msgid "Mode: %s"
-msgstr "Läge: %s"
-
 #. TRANSLATORS: "unk" = unknown. The labels in the Stats box are abbreviated to save space.
 #: src/main.cpp
 msgid "Bits: unk"
@@ -2768,11 +2780,6 @@ msgstr ""
 msgid "About"
 msgstr "Om"
 
-#. TRANSLATORS: "unk" = unknown.
-#: src/ongui.cpp src/topFrame.cpp
-msgid "unk"
-msgstr "okänd"
-
 #: src/ongui.cpp
 msgid ""
 "The radio's model is empty. This is likely due to changes in Hamlib between "
@@ -2912,6 +2919,58 @@ msgstr "Radiofrekv. (MHz)"
 #: src/ongui.cpp
 msgid "Radio Freq. (kHz)"
 msgstr "Radiofrekv. (kHz)"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Audio Recording"
+msgstr "Ljudinspelning"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Level"
+msgstr "Nivå"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Sync"
+msgstr "Synkronisera"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "FDV Reporting"
+msgstr "FDV-rapportering"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Logging"
+msgstr "Loggning"
+
+#: src/ongui.cpp src/topFrame.cpp
+#, fuzzy
+msgid "Speaker Level"
+msgstr "Högtalar&nivå"
+
+#: src/ongui.cpp src/topFrame.cpp
+#, fuzzy
+msgid "TX Attenuation"
+msgstr "TX-&dämpning"
+
+#: src/ongui.cpp
+#, fuzzy, c-format
+msgid "Hide %s"
+msgstr "Inaktiv %d"
+
+#: src/ongui.cpp
+msgid "Move to Left Side"
+msgstr ""
+
+#: src/ongui.cpp
+msgid "Move to Right Side"
+msgstr ""
+
+#: src/ongui.cpp
+msgid "Move Up"
+msgstr ""
+
+#: src/ongui.cpp
+#, fuzzy
+msgid "Move Down"
+msgstr "Sida ner"
 
 #: src/ongui.cpp
 msgid "Export FreeDV Configuration"
@@ -3100,6 +3159,11 @@ msgid "&Tools"
 msgstr "&Verktyg"
 
 #: src/topFrame.cpp
+#, fuzzy
+msgid "&Show"
+msgstr "Visa"
+
+#: src/topFrame.cpp
 msgid "&Check for Updates"
 msgstr "&Sök efter uppdateringar"
 
@@ -3148,10 +3212,6 @@ msgid "Smooth but slow SNR estimation"
 msgstr "Jämn men långsam SNR-uppskattning"
 
 #: src/topFrame.cpp
-msgid "Level"
-msgstr "Nivå"
-
-#: src/topFrame.cpp
 msgid ""
 "RX: Peak level of radio's audio output, TX: Peak level of microphone audio "
 "from the sound card (before noise reduction/AGC/level settings)."
@@ -3160,16 +3220,10 @@ msgstr ""
 "ljudkortet (före brusreducering/AGC/nivåinställningar)."
 
 #: src/topFrame.cpp
-msgid "Sync"
-msgstr "Synkronisera"
-
-#: src/topFrame.cpp
-msgid "C&enter RX"
-msgstr "C&skriv in RX"
-
-#: src/topFrame.cpp
-msgid "Audio Recording"
-msgstr "Ljudinspelning"
+msgid ""
+"Shows the current FreeDV mode. Green indicates the modem is synchronised "
+"with the received signal; red indicates no sync."
+msgstr ""
 
 #: src/topFrame.cpp
 msgid "Record"
@@ -3180,20 +3234,12 @@ msgid "Records incoming over the air signals as well as anything transmitted."
 msgstr "Spelar in inkommande radiosignaler och allt som sänds."
 
 #: src/topFrame.cpp
-msgid "Logging"
-msgstr "Loggning"
-
-#: src/topFrame.cpp
 msgid "Log QSO"
 msgstr "Logga QSO"
 
 #: src/topFrame.cpp
 msgid "Logs most recent QSO."
 msgstr "Loggar senaste QSO."
-
-#: src/topFrame.cpp
-msgid "FDV Reporting"
-msgstr "FDV-rapportering"
 
 #: src/topFrame.cpp
 msgid ""
@@ -3212,8 +3258,13 @@ msgid "&Reset"
 msgstr "Åte&rställ"
 
 #: src/topFrame.cpp
-msgid "&Clear"
-msgstr "&Rensa"
+#, fuzzy
+msgid "Mode:"
+msgstr "Läge"
+
+#: src/topFrame.cpp
+msgid "Heard:"
+msgstr ""
 
 #: src/topFrame.cpp
 msgid "Call Sign of transmitting station will appear here"
@@ -3287,6 +3338,11 @@ msgstr "Växla röstnycklare. Högerklicka för fler alternativ."
 msgid ""
 "Switch between Receive and Transmit. Right-click for additional options."
 msgstr "Växla mellan mottagning och sändning. Högerklicka för fler alternativ."
+
+#: src/topFrame.cpp
+#, fuzzy
+msgid "Status:"
+msgstr "Status"
 
 #: src/topFrame.h
 msgid "FreeDV "
@@ -3383,6 +3439,19 @@ msgstr "För många kanaler"
 #, c-format
 msgid "Voice Keyer: Playing file %s to mic input"
 msgstr "Röstnycklare: spelar upp filen %s till mikrofoningången"
+
+#, c-format
+#~ msgid "Mode: %s"
+#~ msgstr "Läge: %s"
+
+#~ msgid "unk"
+#~ msgstr "okänd"
+
+#~ msgid "C&enter RX"
+#~ msgstr "C&skriv in RX"
+
+#~ msgid "&Clear"
+#~ msgstr "&Rensa"
 
 #, fuzzy
 #~ msgid "FreeDV Reporter Filters"

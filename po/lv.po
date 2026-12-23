@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: freedv 3.0.0-dev1\n"
 "Report-Msgid-Bugs-To: https://github.com/freedv/freedv-gui/issues\n"
-"POT-Creation-Date: 2026-12-23 01:00+0000\n"
+"POT-Creation-Date: 2026-12-23 01:09+0000\n"
 "PO-Revision-Date: 2026-11-07 20:35+0200\n"
 "Last-Translator: Rihards Priedītis <rprieditis@gmail.com>\n"
 "Language-Team: Latvian <translation-team-lv@googlegroups.com>\n"
@@ -247,8 +247,7 @@ msgstr "Balss manipulators"
 msgid "Display"
 msgstr "Displejs"
 
-#. TRANSLATORS: Shown in the Sync box on the main window.
-#: src/gui/dialogs/dlg_options.cpp src/main.cpp src/topFrame.cpp
+#: src/gui/dialogs/dlg_options.cpp
 msgid "Modem"
 msgstr "Modems"
 
@@ -729,6 +728,17 @@ msgid "Message updates:"
 msgstr "Ziņojumu atjauninājumi:"
 
 #: src/gui/dialogs/dlg_options.cpp
+msgid "Group Box Tint"
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid ""
+"How strongly the tint colour is blended into each box's theme-derived shade. "
+"0% ignores the tint colour entirely (plain theme shade); 100% uses the tint "
+"colour as-is, with no light/dark theme adaptation."
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
 msgid "Plot settings"
 msgstr "Grafika iestatījumi"
 
@@ -907,6 +917,14 @@ msgstr "Frekvence (Hz):"
 #: src/gui/dialogs/dlg_options.cpp
 msgid "Amplitude (pk): "
 msgstr "Amplitūda (pk): "
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "Group Box Tint (Dark theme)"
+msgstr ""
+
+#: src/gui/dialogs/dlg_options.cpp
+msgid "Group Box Tint (Light theme)"
+msgstr ""
 
 #: src/gui/dialogs/dlg_options.cpp
 #, fuzzy
@@ -1452,7 +1470,7 @@ msgid "RX Call"
 msgstr "RX izsaukums"
 
 #: src/gui/dialogs/freedv_reporter.cpp src/gui/util/ReporterFilter.cpp
-#: src/main.cpp src/topFrame.cpp
+#: src/main.cpp src/ongui.cpp src/topFrame.cpp
 msgid "SNR"
 msgstr "SNR"
 
@@ -2425,12 +2443,6 @@ msgstr ""
 "Pārslēgt balss manipulatoru, izmantojot failu %s. Noklikšķiniet ar peles "
 "labo pogu, lai skatītu papildu opcijas."
 
-#. TRANSLATORS: %s is the name of the FreeDV mode (e.g. RADEV2, 700D).
-#: src/main.cpp src/topFrame.cpp
-#, c-format
-msgid "Mode: %s"
-msgstr "Režīms: %s"
-
 #. TRANSLATORS: "unk" = unknown. The labels in the Stats box are abbreviated to save space.
 #: src/main.cpp
 msgid "Bits: unk"
@@ -2770,11 +2782,6 @@ msgstr ""
 msgid "About"
 msgstr "Par"
 
-#. TRANSLATORS: "unk" = unknown.
-#: src/ongui.cpp src/topFrame.cpp
-msgid "unk"
-msgstr "nezināms"
-
 #: src/ongui.cpp
 msgid ""
 "The radio's model is empty. This is likely due to changes in Hamlib between "
@@ -2914,6 +2921,58 @@ msgstr "Radio frekvence (MHz)"
 #: src/ongui.cpp
 msgid "Radio Freq. (kHz)"
 msgstr "Radio frekvence (kHz)"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Audio Recording"
+msgstr "Audio ierakstīšana"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Level"
+msgstr "Līmenis"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Sync"
+msgstr "Sinhronizācija"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "FDV Reporting"
+msgstr "FDV ziņošana"
+
+#: src/ongui.cpp src/topFrame.cpp
+msgid "Logging"
+msgstr "Žurnalēšana"
+
+#: src/ongui.cpp src/topFrame.cpp
+#, fuzzy
+msgid "Speaker Level"
+msgstr "Skaļruņa &līmenis"
+
+#: src/ongui.cpp src/topFrame.cpp
+#, fuzzy
+msgid "TX Attenuation"
+msgstr "TX &vājinājums"
+
+#: src/ongui.cpp
+#, fuzzy, c-format
+msgid "Hide %s"
+msgstr "Dīkstāve %d"
+
+#: src/ongui.cpp
+msgid "Move to Left Side"
+msgstr ""
+
+#: src/ongui.cpp
+msgid "Move to Right Side"
+msgstr ""
+
+#: src/ongui.cpp
+msgid "Move Up"
+msgstr ""
+
+#: src/ongui.cpp
+#, fuzzy
+msgid "Move Down"
+msgstr "PgDn"
 
 #: src/ongui.cpp
 msgid "Export FreeDV Configuration"
@@ -3102,6 +3161,11 @@ msgid "&Tools"
 msgstr "&Rīki"
 
 #: src/topFrame.cpp
+#, fuzzy
+msgid "&Show"
+msgstr "Rādīt"
+
+#: src/topFrame.cpp
 msgid "&Check for Updates"
 msgstr "&Pārbaudīt atjauninājumus"
 
@@ -3150,10 +3214,6 @@ msgid "Smooth but slow SNR estimation"
 msgstr "Vienmērīgs, bet lēns SNR novērtējums"
 
 #: src/topFrame.cpp
-msgid "Level"
-msgstr "Līmenis"
-
-#: src/topFrame.cpp
 msgid ""
 "RX: Peak level of radio's audio output, TX: Peak level of microphone audio "
 "from the sound card (before noise reduction/AGC/level settings)."
@@ -3163,16 +3223,10 @@ msgstr ""
 "iestatījumiem)."
 
 #: src/topFrame.cpp
-msgid "Sync"
-msgstr "Sinhronizācija"
-
-#: src/topFrame.cpp
-msgid "C&enter RX"
-msgstr "C&entrēt RX"
-
-#: src/topFrame.cpp
-msgid "Audio Recording"
-msgstr "Audio ierakstīšana"
+msgid ""
+"Shows the current FreeDV mode. Green indicates the modem is synchronised "
+"with the received signal; red indicates no sync."
+msgstr ""
 
 #: src/topFrame.cpp
 msgid "Record"
@@ -3183,20 +3237,12 @@ msgid "Records incoming over the air signals as well as anything transmitted."
 msgstr "Ieraksta ienākošos ētera signālus, kā arī visu pārraidīto."
 
 #: src/topFrame.cpp
-msgid "Logging"
-msgstr "Žurnalēšana"
-
-#: src/topFrame.cpp
 msgid "Log QSO"
 msgstr "Reģistrēt QSO"
 
 #: src/topFrame.cpp
 msgid "Logs most recent QSO."
 msgstr "Reģistrē žurnālā pēdējo QSO."
-
-#: src/topFrame.cpp
-msgid "FDV Reporting"
-msgstr "FDV ziņošana"
 
 #: src/topFrame.cpp
 msgid ""
@@ -3215,8 +3261,13 @@ msgid "&Reset"
 msgstr "&Atiestatīt"
 
 #: src/topFrame.cpp
-msgid "&Clear"
-msgstr "&Notīrīt"
+#, fuzzy
+msgid "Mode:"
+msgstr "Režīms"
+
+#: src/topFrame.cpp
+msgid "Heard:"
+msgstr ""
 
 #: src/topFrame.cpp
 msgid "Call Sign of transmitting station will appear here"
@@ -3294,6 +3345,11 @@ msgid ""
 msgstr ""
 "Pārslēgt starp uztveršanu un raidīšanu. Noklikšķiniet ar peles labo pogu, "
 "lai skatītu papildu opcijas."
+
+#: src/topFrame.cpp
+#, fuzzy
+msgid "Status:"
+msgstr "Statuss"
 
 #: src/topFrame.h
 msgid "FreeDV "
@@ -3391,6 +3447,19 @@ msgstr "Pārāk daudz kanālu"
 #, c-format
 msgid "Voice Keyer: Playing file %s to mic input"
 msgstr "Balss manipulators: atskaņo failu %s mikrofona ievadē"
+
+#, c-format
+#~ msgid "Mode: %s"
+#~ msgstr "Režīms: %s"
+
+#~ msgid "unk"
+#~ msgstr "nezināms"
+
+#~ msgid "C&enter RX"
+#~ msgstr "C&entrēt RX"
+
+#~ msgid "&Clear"
+#~ msgstr "&Notīrīt"
 
 #, fuzzy
 #~ msgid "FreeDV Reporter Filters"
