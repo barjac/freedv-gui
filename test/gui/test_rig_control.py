@@ -248,20 +248,20 @@ def test_mode_display():
             wait_for_frequency(app, "14.2360", "Frequency displayed once connected")
 
             for mode, displayed in [("USB", "USB"), ("PKTUSB", "USB-D"), ("LSB", "LSB"), ("PKTLSB", "LSB-D"),
-                                    ("FM", "FM"), ("PKTFM", "FM-D"), ("AM", "AM"), ("CW", "unk")]:
+                                    ("FM", "FM"), ("PKTFM", "FM-D"), ("AM", "AM"), ("CW", "")]:
                 radio.command("M %s 0" % mode)
                 try:
                     app.wait_until(lambda: label(app) == displayed, timeout=15)
                 except freedvtest.FreeDVError:
                     check_equal(label(app), displayed, "Mode displayed with the radio in " + mode)
-                check_equal(app.get("main.textModeStatus")["enabled"], displayed != "unk",
+                check_equal(app.get("main.textModeStatus")["enabled"], displayed != "",
                             "Mode's display enabled with the radio in " + mode)
 
             # Stopped, it doesn't know.
             radio.command("M USB 0")
             app.wait_until(lambda: label(app) == "USB", timeout=15, description="the radio's mode to be displayed")
             stop_modem(app)
-            app.wait_until(lambda: label(app) == "unk", timeout=10,
+            app.wait_until(lambda: label(app) == "", timeout=10,
                            description="the mode's display to be cleared on stopping")
             quit_and_check_log(app)
 

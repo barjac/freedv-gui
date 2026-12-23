@@ -79,6 +79,10 @@
 // items; 8 consecutive IDs from here (see OnShowGroupBox).
 #define ID_SHOW_GROUPBOX_BASE 1200
 
+// Tools > RADE Version
+#define ID_RADE_V1 1190
+#define ID_RADE_V2 1191
+
 class wxListViewComboPopup;
 
 // Popup position for a right-click menu anchored to the left of btn (to
@@ -256,6 +260,8 @@ class TopFrame : public wxFrame
         virtual void OnToolsFreeDVReporterUI( wxUpdateUIEvent& event ) { event.Skip(); }
         virtual void OnToolsFilter( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnToolsFilterUI( wxUpdateUIEvent& event ) { event.Skip(); }
+        virtual void OnToolsRadeVersion( wxCommandEvent& event ) { event.Skip(); }
+        virtual void OnToolsRadeVersionUI( wxUpdateUIEvent& event ) { event.Skip(); }
         virtual void OnToolsSetupWizard( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnToolsSetupWizardUI( wxUpdateUIEvent& event ) { event.Skip(); }
         virtual void OnToolsOptions( wxCommandEvent& event ) { event.Skip(); }

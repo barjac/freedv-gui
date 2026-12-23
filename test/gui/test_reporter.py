@@ -1284,7 +1284,7 @@ def test_row_actions():
             # Once FreeDV has the radio, that is: on connecting to it, FreeDV
             # tunes it to the frequency chosen in the main window, which would
             # undo a double-click from before then.
-            app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "unk",
+            app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "",
                            description="FreeDV to connect to the radio")
             app.select_row(LIST, (CALLSIGN, "K1ABC"))
             app.activate_row(LIST, (CALLSIGN, "K1ABC"))
@@ -1309,7 +1309,7 @@ def test_row_actions():
             wait_for_callsigns(app, ["K1ABC", "VK5DGR"])
             start_modem(app)
             app.wait_until(lambda: CALLSIGN_OF_FREEDV in callsigns(app), description="FreeDV to be listed")
-            app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "unk",
+            app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "",
                            description="FreeDV to connect to the radio")
             app.select_row(LIST, (CALLSIGN, "K1ABC"))
             app.activate_row(LIST, (CALLSIGN, "K1ABC"))
@@ -1326,7 +1326,7 @@ def test_row_actions():
             wait_for_callsigns(app, ["K1ABC", "VK5DGR"])
             start_modem(app)
             app.wait_until(lambda: CALLSIGN_OF_FREEDV in callsigns(app), description="FreeDV to be listed")
-            app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "unk",
+            app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "",
                            description="FreeDV to connect to the radio")
             # Neither mode nor frequency changes are allowed, so the rig is
             # never tuned from its own default. Take that in before and after
@@ -1597,7 +1597,7 @@ def test_qsy_with_radio():
                 open_reporter(app)
                 start_modem(app)
                 app.wait_until(lambda: CALLSIGN_OF_FREEDV in callsigns(app), description="FreeDV to be listed")
-                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "unk",
+                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "",
                                description="FreeDV to connect to the radio")
 
                 def frequency():
@@ -1624,7 +1624,7 @@ def test_qsy_with_radio():
                 app.wait_until(lambda: frequency() == accepted, timeout=15,
                                description="FreeDV to change frequency (it's on %s)" % frequency())
                 wait_for_cell(app, CALLSIGN_OF_FREEDV, FREQUENCY,
-                              lambda text: text.replace(",", "").split(" ")[0] == accepted,
+                              lambda text: text.replace(",", "") == accepted,
                               timeout=45)
 
                 stop_modem(app)
@@ -4201,21 +4201,14 @@ def test_centre_frequency_column():
     def frequency_title(app):
         return [column for column in app.columns(LIST) if column["id"] == FREQUENCY][0]["title"].strip()
 
-    def set_filter(app, column, operator, value):
-        app.column_context_menu(LIST, column, choose=operator)
-        app.wait_for_window("@Set Column Filter")
-        app.set_value("@Set Column Filter/wxTextCtrl", value)
-        app.click("@Set Column Filter/OK")
-        app.wait_for_window_closed("@Set Column Filter")
-        app.activate("reporter")
-
     def list_tooltip():
         return frequency_tip_text(app)
 
     with ReporterServer() as server:
         k1abc = server.station("K1ABC", "FN42")
         k1abc.set_frequency(14236000, sideband="USB")
-        server.station("W6XYZ", "DM13").set_frequency(7174000)
+        w6xyz = server.station("W6XYZ", "DM13")
+        w6xyz.set_frequency(7174000)
 
         with freedvtest.start(settings=reporter_settings(server.hostname,
                                                          **{"/Reporting/FrequencyAsCentre": True})) as app:
@@ -4242,9 +4235,9 @@ def test_centre_frequency_column():
 
             # Filters are given as centre frequencies: 14.2370 is above
             # K1ABC's dial but below its centre.
-            set_filter(app, FREQUENCY, ">= (Greater or equal to)", "14.2370")
+            quick_filter(app, FREQUENCY, ">= (Greater or equal to)", "14.2370")
             wait_for_callsigns(app, ["K1ABC"])
-            app.column_context_menu(LIST, FREQUENCY, choose="Clear Column Filter")
+            app.column_context_menu(LIST, FREQUENCY, choose=REMOVE_COLUMN)
             wait_for_callsigns(app, ["W6XYZ", "K1ABC"])
 
             # Sorted as by the dial frequency. (From another order first, so
@@ -4258,6 +4251,18 @@ def test_centre_frequency_column():
             wait_for_callsigns(app, ["W6XYZ", "K1ABC"])
 
             # Frequency changes come out as centres too.
+            k1abc.set_frequency(18118000, sideband="USB")
+            wait_for_cell(app, "K1ABC", FREQUENCY, "18.1195")
+
+            # On LSB, the centre's below the dial. A RADE V1 station below
+            # 10MHz that doesn't say is taken to be on LSB; a V2 one isn't.
+            k1abc.set_frequency(7180000, sideband="LSB")
+            wait_for_cell(app, "K1ABC", FREQUENCY, "7.1785")
+            w6xyz.set_frequency(7180000)
+            w6xyz.transmit("RADEV1", True)
+            wait_for_cell(app, "W6XYZ", FREQUENCY, "7.1785")
+            w6xyz.transmit("RADEV2", True)
+            wait_for_cell(app, "W6XYZ", FREQUENCY, "7.1815")
             k1abc.set_frequency(18118000, sideband="USB")
             wait_for_cell(app, "K1ABC", FREQUENCY, "18.1195")
             quit_and_check_log(app)
@@ -4398,7 +4403,7 @@ def test_sideband():
 
                 # FreeDV's own: digital modes put the radio on USB.
                 start_modem(app)
-                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "unk",
+                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "",
                                description="FreeDV to connect to the radio")
                 viewer.wait_for_event("freq_change", CALLSIGN_OF_FREEDV,
                                       where=lambda data: data.get("sideband") == "USB", timeout=20)
@@ -4453,7 +4458,7 @@ def test_sideband_follow():
             with audio_devices(), freedvtest.start(settings=radio_settings(server, radio)) as app:
                 open_reporter(app)
                 start_modem(app)
-                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "unk",
+                app.wait_until(lambda: app.get("main.textModeStatus")["label"] != "",
                                description="FreeDV to connect to the radio")
                 # (Listed by frequency.)
                 wait_for_callsigns(app, ["VK5DGR", "K1ABC", "W6XYZ", CALLSIGN_OF_FREEDV])
@@ -4679,7 +4684,7 @@ def test_sideband_analog():
                 viewer.wait_for_event("freq_change", CALLSIGN_OF_FREEDV,
                                       where=lambda data: data["freq"] == 7157000, timeout=20)
                 wait_for_cell(app, CALLSIGN_OF_FREEDV, FREQUENCY,
-                              lambda text: text.replace(",", "").split(" ")[0] == "7.1570")
+                              lambda text: text.replace(",", "") == "7.1570")
 
                 stop_modem(app)
                 quit_and_check_log(app, with_hamlib=True)

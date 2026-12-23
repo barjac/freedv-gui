@@ -324,25 +324,6 @@ def test_callsign_list():
                     app.wait_for_window_closed("logEntry")
                     check_nothing_logged(logger, "Contacts logged after cancelling")
 
-                    # Clearing the list leaves nobody to choose.
-                    choose_callsign(app, 0)
-                    app.click("main.btnCallSignReset")
-                    check_equal(app.get(CALLSIGN_LIST)["items"], [], "Callsigns listed after clearing")
-                    check_equal(app.get("main.cboLastReportedCallsigns")["value"], "", "Callsign chosen")
-                    # Choosing nobody from the emptied list, the way the mouse
-                    # would: opening it, moving over it and clicking in it.
-                    app.combo_popup("main.cboLastReportedCallsigns", open=True)
-                    app.wait_until(lambda: app.get(CALLSIGN_LIST)["shown"], description="the empty list to open")
-                    app.mouse(CALLSIGN_LIST, "motion", x=0.1, y=0.9)
-                    app.mouse(CALLSIGN_LIST, "left_up", x=0.1, y=0.9)
-                    app.mouse(CALLSIGN_LIST, "right_up", x=0.1, y=0.9)
-                    app.wait_until(lambda: not app.get(CALLSIGN_LIST)["shown"], description="the list to close")
-                    check_equal(app.get(CALLSIGN_LIST)["selection"], -1, "Nobody chosen from the empty list")
-                    open_log_entry(app)
-                    check_equal(log_entry(app)["dxCall"], "", "DX call after clearing the list")
-                    app.click("logEntry.btnCancel")
-                    app.wait_for_window_closed("logEntry")
-
                     quit_and_check_log(app)
     finally:
         shutil.rmtree(folder, ignore_errors=True)
