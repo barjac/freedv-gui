@@ -546,6 +546,83 @@ def test_rade_version():
             quit_and_check_log(app)
 
 
+def test_tx_filter():
+    """Tools > TX Filter: runs the command that changes the filter between
+    FreeDV and the radio. Auto goes by the mode; a choice stays until FreeDV
+    is closed. Without a command it's greyed out."""
+    auto, wide, narrow, off = ["Tools/TX Filter/" + name for name in ("Auto", "Wide", "1k", "Off")]
+    folder = tempfile.mkdtemp(prefix="freedvtest-files-")
+    try:
+        ran = os.path.join(folder, "ran")
+        script = os.path.join(folder, "filter.py")
+        with open(script, "w") as f:
+            f.write("import sys, os, time\n"
+                    "time.sleep(0.3)\n"
+                    "if os.path.exists(%r): sys.exit('no such filter')\n"
+                    "open(%r, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n" % (os.path.join(folder, "fail"), ran))
+        command = "%s %s" % (sys.executable, script)
+
+        def wait_for_last(app, expected):
+            def last():
+                return open(ran).read().splitlines()[-1] if os.path.exists(ran) else None
+            app.wait_until(lambda: last() == expected, 5, "the filter to be changed to " + expected)
+
+        with audio_devices():
+            with freedvtest.start(settings=settings(Audio__txFilterCommand=command)) as app:
+                app.wait_for_window("main")
+                check_equal(app.menu_checked(auto), True, "Auto checked to begin with")
+                app.menu("Tools/RADE Version/RADE V1")
+                wait_for_last(app, "wide RADEV1")
+                app.menu("Tools/RADE Version/RADE V2")
+                wait_for_last(app, "1k RADEV2")
+
+                os.unlink(ran)
+                start_modem(app)
+                wait_for_last(app, "1k RADEV2")
+                app.click("main.btnAnalog")
+                wait_for_last(app, "off ANALOG")
+                app.click("main.btnAnalog")
+                wait_for_last(app, "1k RADEV2")
+
+                # While transmitting
+                app.click("main.btnPTT")
+                wait_for_transmit(app)
+                app.menu(off)
+                wait_for_last(app, "off RADEV2")
+                check_equal((app.menu_checked(off), app.menu_checked(auto)), (True, False), "Off, Auto checked")
+                app.menu(wide)
+                wait_for_last(app, "wide RADEV2")
+                app.click("main.btnPTT")
+                wait_for_transmit(app, False)
+
+                # Several at once: the last one stays.
+                for item in (off, narrow, wide, off):
+                    app.menu(item)
+                wait_for_last(app, "off RADEV2")
+                time.sleep(1)
+                wait_for_last(app, "off RADEV2")
+
+                # One that fails says so.
+                open(os.path.join(folder, "fail"), "w").close()
+                app.menu(narrow)
+                app.wait_until(lambda: app.message_boxes(), 5, "the failure to be displayed")
+                check("no such filter" in app.message_boxes(clear=True)[0]["message"], "The reason isn't displayed")
+                stop_modem(app)
+                quit_and_check_log(app)
+                config = app.config_path
+                check_equal(freedvtest.read_config(config).get("/Audio/txFilterCommand"), command, "Saved command")
+
+            # No command
+            with freedvtest.start(settings=settings()) as app:
+                app.wait_for_window("main")
+                for item in (auto, wide, narrow, off):
+                    check_equal(app.menu_enabled(item), False, item + " enabled without a command")
+                check_equal(app.menu_checked(auto), True, "Auto checked")
+                quit_and_check_log(app)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def receive(rade_version):
     """What's displayed while receiving a signal. FreeDV receives its own
     transmission here: full duplex, with what it sends to the radio fed back
@@ -3609,6 +3686,7 @@ SCENARIOS = {
     "ptt_key_elsewhere": test_ptt_key_elsewhere,
     "tx_level": test_tx_level,
     "rade_version": test_rade_version,
+    "tx_filter": test_tx_filter,
     "receive": test_receive,
     "analog": test_analog,
     "play_file": test_play_file,

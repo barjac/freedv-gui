@@ -59,6 +59,7 @@ FreeDVConfiguration::FreeDVConfiguration()
     /* Misc. audio settings */
     , fifoSizeMs("/Audio/fifoSize_ms", (int)FIFO_SIZE, ConfigChange::RESTARTS_AUDIO)
     , radeVersion("/Audio/radeVersion", 2)
+    , txFilterCommand("/Audio/txFilterCommand", wxT(""))
     , transmitLevel("/Audio/transmitLevel", 0)
     , transmitLevelV1("/Audio/transmitLevelV1", 1)
     , tuneLevel("/Audio/tuneLevel", 0)
@@ -173,6 +174,7 @@ void FreeDVConfiguration::load(wxConfigBase* config)
     
     load_(config, fifoSizeMs);
     load_(config, radeVersion);
+    load_(config, txFilterCommand);
     load_(config, transmitLevel);
     load_(config, transmitLevelV1);
     load_(config, tuneLevel);
@@ -330,6 +332,7 @@ void FreeDVConfiguration::save(wxConfigBase* config)
     
     save_(config, fifoSizeMs);
     save_(config, radeVersion);
+    save_(config, txFilterCommand);
     save_(config, transmitLevel);
     save_(config, transmitLevelV1);
     save_(config, tuneLevel);

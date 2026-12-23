@@ -788,6 +788,14 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     radeVersionMenu->AppendRadioItem(ID_RADE_V2, _("RADE V&2"), _("Use RADE V2 for transmit and receive"));
     tools->AppendSubMenu(radeVersionMenu, _("&RADE Version"));
 
+    // The filter's outside FreeDV: greyed out without a command to change it.
+    auto txFilterMenu = new wxMenu();
+    txFilterMenu->AppendRadioItem(ID_TX_FILTER_AUTO, _("&Auto"), _("Wide for RADE V1, 1k for RADE V2, off in analog"));
+    txFilterMenu->AppendRadioItem(ID_TX_FILTER_WIDE, _("&Wide"), _("Use the wide transmit filter (for RADE V1)"));
+    txFilterMenu->AppendRadioItem(ID_TX_FILTER_1K, _("&1k"), _("Use the 1k transmit filter (for RADE V2)"));
+    txFilterMenu->AppendRadioItem(ID_TX_FILTER_OFF, _("&Off"), _("Send FreeDV's audio to the radio unfiltered"));
+    tools->AppendSubMenu(txFilterMenu, _("&TX Filter"));
+
     tools->AppendSeparator();
 
     m_menuItemPlayFileFromRadio = new wxMenuItem(tools, wxID_ANY, wxString(_("Start &Play File - From Radio...")) , _("Pipes radio sound input from file"), wxITEM_NORMAL);
@@ -1400,6 +1408,8 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     this->Connect(m_menuItemSetupWizard->GetId(), wxEVT_UPDATE_UI, wxUpdateUIEventHandler(TopFrame::OnToolsSetupWizardUI));
     this->Connect(ID_RADE_V1, ID_RADE_V2, wxEVT_COMMAND_MENU_SELECTED, wxCommandEventHandler(TopFrame::OnToolsRadeVersion));
     this->Connect(ID_RADE_V1, ID_RADE_V2, wxEVT_UPDATE_UI, wxUpdateUIEventHandler(TopFrame::OnToolsRadeVersionUI));
+    this->Connect(ID_TX_FILTER_AUTO, ID_TX_FILTER_OFF, wxEVT_COMMAND_MENU_SELECTED, wxCommandEventHandler(TopFrame::OnToolsTxFilter));
+    this->Connect(ID_TX_FILTER_AUTO, ID_TX_FILTER_OFF, wxEVT_UPDATE_UI, wxUpdateUIEventHandler(TopFrame::OnToolsTxFilterUI));
     this->Connect(m_menuItemFilter->GetId(), wxEVT_COMMAND_MENU_SELECTED, wxCommandEventHandler(TopFrame::OnToolsFilter));
     this->Connect(m_menuItemFilter->GetId(), wxEVT_UPDATE_UI, wxUpdateUIEventHandler(TopFrame::OnToolsFilterUI));
     this->Connect(wxID_PREFERENCES, wxEVT_COMMAND_MENU_SELECTED, wxCommandEventHandler(TopFrame::OnToolsOptions));

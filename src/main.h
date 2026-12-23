@@ -48,6 +48,7 @@
 #include <wx/regex.h>
 #include <wx/socket.h>
 #include <wx/numformatter.h>
+#include <wx/process.h>
 
 #include <stdint.h>
 #include <future>
@@ -510,6 +511,8 @@ class MainFrame : public TopFrame
         void OnToolsFilter( wxCommandEvent& event ) override;
         void OnToolsRadeVersion( wxCommandEvent& event ) override;
         void OnToolsRadeVersionUI( wxUpdateUIEvent& event ) override;
+        void OnToolsTxFilter( wxCommandEvent& event ) override;
+        void OnToolsTxFilterUI( wxUpdateUIEvent& event ) override;
         void OnToolsSetupWizard(wxCommandEvent& event) override;
         void OnToolsSetupWizardUI(wxUpdateUIEvent& event) override;
         void OnToolsOptions(wxCommandEvent& event) override;
@@ -789,6 +792,17 @@ class MainFrame : public TopFrame
         void resetStats_();
         void exportConfiguration_(wxConfigBase* config);
         void setConfiguration_(wxConfigBase* config);
+
+        // Tools > TX Filter (all on the UI thread). The choice isn't saved:
+        // it's Auto at each launch.
+        class TxFilterProcess;
+        void updateTxFilter_(bool tellUser = false);
+        void abandonTxFilterCommand_();
+        void onTxFilterCommandEnded_(bool ok, const wxString& output);
+        int txFilterChoice_ = ID_TX_FILTER_AUTO;
+        TxFilterProcess* txFilterProcess_ = nullptr; // while the command runs
+        bool txFilterAgain_ = false;                 // something changed meanwhile
+        bool txFilterTellUser_ = false;
 
         HamlibRigController::Mode getCurrentMode_();
         

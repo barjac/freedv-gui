@@ -234,6 +234,7 @@ void MainFrame::OnToolsRadeVersion(wxCommandEvent& event)
     m_textSync->SetLabel(freedvInterface.getCurrentModeStr());
     m_textSync->GetParent()->Layout();
     log_info("RADE version set to %s", freedvInterface.getCurrentModeStr());
+    updateTxFilter_();
 }
 
 void MainFrame::OnToolsRadeVersionUI(wxUpdateUIEvent& event)
@@ -241,6 +242,122 @@ void MainFrame::OnToolsRadeVersionUI(wxUpdateUIEvent& event)
     bool isV1 = freedvInterface.getRadeVersion() == FreeDVInterface::RadeVersion::V1;
     event.Check((event.GetId() == ID_RADE_V1) == isV1);
     event.Enable(!m_RxRunning.load(std::memory_order_acquire) && !applyingSettings_ && m_togBtnOnOff->IsEnabled());
+}
+
+//-------------------------------------------------------------------------
+// Tools > TX Filter: the band-pass filter between FreeDV and the radio. It's
+// a separate program, so a command (/Audio/txFilterCommand, set by the start
+// script) changes it: COMMAND wide|1k|off RADEV1|RADEV2|ANALOG
+//-------------------------------------------------------------------------
+class MainFrame::TxFilterProcess : public wxProcess
+{
+public:
+    explicit TxFilterProcess(MainFrame* frame) : frame_(frame) { Redirect(); }
+
+    // The window's going: it's not to be told.
+    void abandon() { frame_ = nullptr; }
+
+    void OnTerminate(int, int status) override
+    {
+        wxString output;
+        for (auto stream : { GetInputStream(), GetErrorStream() })
+        {
+            wxStringOutputStream text(&output);
+            if (stream != nullptr && stream->CanRead()) stream->Read(text);
+        }
+        output.Trim();
+        if (frame_ != nullptr) frame_->onTxFilterCommandEnded_(status == 0, output);
+        delete this;
+    }
+
+private:
+    MainFrame* frame_;
+};
+
+void MainFrame::abandonTxFilterCommand_()
+{
+    if (txFilterProcess_ != nullptr)
+    {
+        txFilterProcess_->abandon();
+        txFilterProcess_ = nullptr;
+    }
+}
+
+void MainFrame::updateTxFilter_(bool tellUser)
+{
+    wxString command = wxGetApp().appConfiguration.txFilterCommand;
+    if (command.IsEmpty())
+    {
+        return;
+    }
+
+    txFilterTellUser_ = txFilterTellUser_ || tellUser;
+    if (txFilterProcess_ != nullptr)
+    {
+        // One at a time, so that the last choice is the one that stays.
+        txFilterAgain_ = true;
+        return;
+    }
+
+    bool analog = g_analog.load(std::memory_order_relaxed) != 0;
+    bool isV1 = freedvInterface.getRadeVersion() == FreeDVInterface::RadeVersion::V1;
+    wxString filter;
+    switch (txFilterChoice_)
+    {
+        case ID_TX_FILTER_WIDE: filter = "wide"; break;
+        case ID_TX_FILTER_1K:   filter = "1k"; break;
+        case ID_TX_FILTER_OFF:  filter = "off"; break;
+        default:                filter = analog ? "off" : isV1 ? "wide" : "1k"; break;
+    }
+
+    command += " " + filter + " " + (analog ? "ANALOG" : isV1 ? "RADEV1" : "RADEV2");
+    log_info("Changing the TX filter: %s", (const char*)command.ToUTF8());
+    txFilterProcess_ = new TxFilterProcess(this);
+    wxLogNull noLog; // (a command that can't be run is reported below)
+    if (wxExecute(command, wxEXEC_ASYNC, txFilterProcess_) == 0)
+    {
+        delete txFilterProcess_;
+        onTxFilterCommandEnded_(false, _("The command couldn't be run."));
+    }
+}
+
+void MainFrame::onTxFilterCommandEnded_(bool ok, const wxString& output)
+{
+    txFilterProcess_ = nullptr;
+    if (txFilterAgain_)
+    {
+        txFilterAgain_ = false;
+        updateTxFilter_();
+        return;
+    }
+
+    bool tellUser = txFilterTellUser_;
+    txFilterTellUser_ = false;
+    if (ok)
+    {
+        log_info("%s", (const char*)output.ToUTF8());
+        return;
+    }
+    log_warn("The TX filter wasn't changed: %s", (const char*)output.ToUTF8());
+    if (tellUser)
+    {
+        CallAfter([this, output]() {
+            wxMessageBox(wxString::Format(_("The transmit filter wasn't changed.\n\n%s"), output),
+                         _("TX Filter"), wxOK | wxICON_WARNING, this);
+        });
+    }
+}
+
+void MainFrame::OnToolsTxFilter(wxCommandEvent& event)
+{
+    txFilterChoice_ = event.GetId();
+    updateTxFilter_(true);
+}
+
+void MainFrame::OnToolsTxFilterUI(wxUpdateUIEvent& event)
+{
+    event.Check(event.GetId() == txFilterChoice_);
+    event.Enable(!wxGetApp().appConfiguration.txFilterCommand.get().IsEmpty());
 }
 
 //-------------------------------------------------------------------------
@@ -2145,6 +2262,8 @@ void MainFrame::OnTogBtnAnalogClick (wxCommandEvent& event)
     g_State.store(0, std::memory_order_release);
     g_prev_State.store(0, std::memory_order_release);;
     freedvInterface.getCurrentRxModemStats()->snr_est = 0;
+
+    updateTxFilter_();
 
     event.Skip();
 }

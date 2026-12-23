@@ -68,6 +68,7 @@ public:
     
     ConfigurationDataElement<int> fifoSizeMs;
     ConfigurationDataElement<int> radeVersion; // 1 or 2
+    ConfigurationDataElement<wxString> txFilterCommand; // see MainFrame::updateTxFilter_()
     ConfigurationDataElement<int> transmitLevel;
     ConfigurationDataElement<int> transmitLevelV1; // RADE V1's; above 0 until set
     ConfigurationDataElement<int> tuneLevel;

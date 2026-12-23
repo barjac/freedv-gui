@@ -2259,6 +2259,8 @@ MainFrame::~MainFrame()
     // The configuration outlives this window.
     wxGetApp().appConfiguration.onChanged.clear();
 
+    abandonTxFilterCommand_();
+
     // Close the frequency list now if it's open. Otherwise ~wxComboCtrlBase()
     // closes it once this window is partly destroyed, and on macOS working out
     // where the mouse is then asserts ("TopLevel Window missing").
@@ -4074,6 +4076,7 @@ void MainFrame::OnTogBtnOnOff(wxCommandEvent&)
                 if (m_RxRunning.load(std::memory_order_acquire))
                 {
                     m_togBtnOnOff->SetLabel(_("&Stop Modem"));
+                    updateTxFilter_();
                 }
                 m_togBtnOnOff->SetValue(m_RxRunning.load(std::memory_order_acquire));
                 m_togBtnOnOff->Enable(true);

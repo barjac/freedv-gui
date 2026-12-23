@@ -83,6 +83,12 @@
 #define ID_RADE_V1 1190
 #define ID_RADE_V2 1191
 
+// Tools > TX Filter
+#define ID_TX_FILTER_AUTO 1192
+#define ID_TX_FILTER_WIDE 1193
+#define ID_TX_FILTER_1K 1194
+#define ID_TX_FILTER_OFF 1195
+
 class wxListViewComboPopup;
 
 // Popup position for a right-click menu anchored to the left of btn (to
@@ -262,6 +268,8 @@ class TopFrame : public wxFrame
         virtual void OnToolsFilterUI( wxUpdateUIEvent& event ) { event.Skip(); }
         virtual void OnToolsRadeVersion( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnToolsRadeVersionUI( wxUpdateUIEvent& event ) { event.Skip(); }
+        virtual void OnToolsTxFilter( wxCommandEvent& event ) { event.Skip(); }
+        virtual void OnToolsTxFilterUI( wxUpdateUIEvent& event ) { event.Skip(); }
         virtual void OnToolsSetupWizard( wxCommandEvent& event ) { event.Skip(); }
         virtual void OnToolsSetupWizardUI( wxUpdateUIEvent& event ) { event.Skip(); }
         virtual void OnToolsOptions( wxCommandEvent& event ) { event.Skip(); }
