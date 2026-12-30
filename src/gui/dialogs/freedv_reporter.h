@@ -346,9 +346,7 @@ class FreeDVReporterDialog : public wxFrame
         wxMenu* manageFiltersMenu_ = nullptr;
         wxMenu* editFilterMenu_ = nullptr;
         wxMenu* deleteFilterMenu_ = nullptr;
-        wxMenu* exportFilterMenu_ = nullptr;
         std::map<int, wxString> filterSubmenuNames_; // item ID -> the Saved Filter it's for
-        int exportSeveralId_ = wxID_NONE; // Export > Several...
         wxMenuItem* showExamplesMenuItem_ = nullptr;
         
      private:
@@ -767,15 +765,15 @@ class FreeDVReporterDialog : public wxFrame
 
         // Whether conditions conflict with the Quick Filter in use.
         bool conflictsWithQuickFilter_(ReporterFilter::Conditions const& conditions);
-        // Import and Export's starting folder: the last one used, else Documents.
+        // Import and Export's folder: the last one used, else FreeDV_Filters
+        // in Documents.
         wxString filterShareFolder_();
-        void rememberFilterShareFolder_(wxString const& path);
 
         // After the Saved Filters, or which is chosen, have changed.
         void updateFilterMenus_();
 
-        // Manage Filters' Edit, Delete and Export submenus: every Saved
-        // Filter, those chosen first.
+        // Manage Filters' Edit and Delete submenus: every Saved Filter,
+        // those chosen first.
         void fillFilterSubmenus_();
 
         // Reads the Saved Filters' folder again, for files added, changed or
@@ -784,10 +782,13 @@ class FreeDVReporterDialog : public wxFrame
 
         void editSavedFilter_(wxString const& name);
         void deleteSavedFilter_(wxString const& name);
-        void exportSavedFilter_(wxString const& name);
 
-        // Exports those picked from a list, each to its own file in a folder.
-        void exportSeveralFilters_();
+        // Exports those ticked in a list, each to its own file in the
+        // filters folder.
+        void OnExportFilters(wxCommandEvent& event);
+
+        // Imports files, saying at the end what became of them.
+        void importFilterFiles_(wxArrayString const& paths);
 
         // Imports a filter file, asking about its name if it's taken (with
         // several, it can be skipped). Returns the name it's saved under, or
