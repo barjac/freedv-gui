@@ -921,6 +921,13 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_textSync->Disable();
     m_textSync->SetToolTip(syncBoxToolTip);
 
+    // The transmit band-pass filter in use, under the mode (see
+    // MainFrame::refreshTxFilterIndicator_()). Shown when there's a
+    // command to change it, i.e. when FreeDV was started from its icon.
+    m_textTxFilter = new wxStaticText(syncBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE);
+    syncBox->GetContentSizer()->Add(m_textTxFilter, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, 2);
+    m_textTxFilter->Hide();
+
     leftSizer->Add(syncBox,0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 2);
 
     //------------------------------
@@ -1345,6 +1352,7 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     m_ckboxSNR->SetName("main.ckboxSNR");
     m_gaugeLevel->SetName("main.gaugeLevel");
     m_textSync->SetName("main.textSync");
+    m_textTxFilter->SetName("main.textTxFilter");
     m_audioRecord->SetName("main.btnRecord");
     m_logQSO->SetName("main.btnLogQSO");
     m_reporterHidden->SetName("main.btnReporterHidden");

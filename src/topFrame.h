@@ -228,6 +228,7 @@ class TopFrame : public wxFrame
 
         TintedGroupBox* syncBox;
         wxStaticText  *m_textSync;
+        wxStaticText  *m_textTxFilter; // the transmit band-pass filter in use
 
         TintedGroupBox* audioBox;
         wxToggleButton      *m_audioRecord;

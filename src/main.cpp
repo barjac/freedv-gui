@@ -1693,6 +1693,9 @@ MainFrame::MainFrame(wxWindow *parent) : TopFrame(parent, wxID_ANY, wxT("FreeDV 
     Bind(wxEVT_TIMER, &MainFrame::OnPttKeyPollTimer, this, ID_TIMER_PTT_KEY_POLL);
     m_groupBoxTintPollTimer.SetOwner(this, ID_TIMER_GROUPBOX_TINT_POLL);
     Bind(wxEVT_TIMER, &MainFrame::OnGroupBoxTintPollTimer, this, ID_TIMER_GROUPBOX_TINT_POLL);
+    txFilterPollTimer_.SetOwner(this, ID_TIMER_TX_FILTER_POLL);
+    Bind(wxEVT_TIMER, [this](wxTimerEvent&) { refreshTxFilterIndicator_(); }, ID_TIMER_TX_FILTER_POLL);
+    txFilterPollTimer_.Start(1000, wxTIMER_CONTINUOUS);
 #endif
     
     // Create voice keyer popup menu.
@@ -2260,6 +2263,7 @@ MainFrame::~MainFrame()
     wxGetApp().appConfiguration.onChanged.clear();
 
     abandonTxFilterCommand_();
+    txFilterPollTimer_.Stop();
 
     // Close the frequency list now if it's open. Otherwise ~wxComboCtrlBase()
     // closes it once this window is partly destroyed, and on macOS working out

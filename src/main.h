@@ -129,6 +129,7 @@ enum {
         ID_TIMER_TOT_WARNING,   // Polls remaining TOT time to show warning
         ID_TIMER_PTT_KEY_POLL,  // Polls physical PTT key state after a forced TX stop
         ID_TIMER_AUDIO_DEVICE_MOVED, // Waits for the rest of a group of audio device moves
+        ID_TIMER_TX_FILTER_POLL, // Reads which transmit filter is in use
         ID_TIMER_GROUPBOX_TINT_POLL, // Backstop poll for group box tint on system theme changes
      };
 
@@ -803,6 +804,12 @@ class MainFrame : public TopFrame
         TxFilterProcess* txFilterProcess_ = nullptr; // while the command runs
         bool txFilterAgain_ = false;                 // something changed meanwhile
         bool txFilterTellUser_ = false;
+        // The transmit filter in use, shown under the mode: read each second
+        // from the file the command (or anything else that changes it, e.g.
+        // a desktop icon) writes, so that it's always the one really in use.
+        wxTimer txFilterPollTimer_;
+        wxString txFilterShown_;
+        void refreshTxFilterIndicator_();
 
         HamlibRigController::Mode getCurrentMode_();
         

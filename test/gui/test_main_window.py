@@ -546,6 +546,70 @@ def test_rade_version():
             quit_and_check_log(app)
 
 
+def test_tx_filter_indicator():
+    """Under the mode, the transmit filter in use, read from the file the
+    filter command keeps (FREEDV_TX_FILTER_STATE stands in for the one in
+    $XDG_RUNTIME_DIR): whatever changes it, e.g. a desktop icon, it's
+    shown, and the wrong one for the RADE version stands out. Without a
+    command, it isn't shown."""
+    narrow = "Tools/TX Filter/1k"
+    folder = tempfile.mkdtemp(prefix="freedvtest-files-")
+    try:
+        state = os.path.join(folder, "freedv-tx-filter.now")
+        script = os.path.join(folder, "filter.py")
+        with open(script, "w") as f:
+            f.write("import sys\n"
+                    "open(%r, 'w').write(' '.join(sys.argv[1:]) + '\\n')\n" % state)
+        command = "%s %s" % (sys.executable, script)
+
+        def wait_for(app, label, wrong=None):
+            def now():
+                widget = app.get("main.textTxFilter")
+                return widget["shown"], widget["label"], widget.get("tooltip", "").startswith("Not the transmit filter")
+            app.wait_until(lambda: now()[:2] == (True, label) and (wrong is None or now()[2] == wrong), 5,
+                           "the TX filter shown to be %s%s" % (label, "" if wrong is None else " (wrong)" if wrong else ""))
+
+        env = {"FREEDV_TX_FILTER_STATE": state}
+        with audio_devices():
+            with freedvtest.start(settings=settings(Audio__txFilterCommand=command), env=env) as app:
+                app.wait_for_window("main")
+                # Nothing known yet: a question mark.
+                wait_for(app, "BPF: ?", wrong=False)
+                app.menu("Tools/RADE Version/RADE V1")
+                wait_for(app, "BPF: Wide", wrong=False)
+                app.menu("Tools/RADE Version/RADE V2")
+                wait_for(app, "BPF: 1k", wrong=False)
+
+                # Changed from outside FreeDV: the wide one with V2 stands out.
+                with open(state, "w") as f:
+                    f.write("wide RADEV1\n")
+                wait_for(app, "BPF: Wide", wrong=True)
+
+                # Auto with V1: wide, as it should be.
+                app.menu("Tools/RADE Version/RADE V1")
+                wait_for(app, "BPF: Wide", wrong=False)
+
+                # 1k chosen with V1 stands out; Off doesn't.
+                app.menu(narrow)
+                wait_for(app, "BPF: 1k", wrong=True)
+                app.menu("Tools/TX Filter/Off")
+                wait_for(app, "BPF: Off", wrong=False)
+
+                # The file gone: a question mark again.
+                os.unlink(state)
+                wait_for(app, "BPF: ?", wrong=False)
+                quit_and_check_log(app)
+
+            # No command: not shown.
+            with freedvtest.start(settings=settings(), env=env) as app:
+                app.wait_for_window("main")
+                time.sleep(1.5)
+                check_equal(app.get("main.textTxFilter")["shown"], False, "TX filter shown without a command")
+                quit_and_check_log(app)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def test_tx_filter():
     """Tools > TX Filter: runs the command that changes the filter between
     FreeDV and the radio. Auto goes by the mode; a choice stays until FreeDV
@@ -3687,6 +3751,7 @@ SCENARIOS = {
     "tx_level": test_tx_level,
     "rade_version": test_rade_version,
     "tx_filter": test_tx_filter,
+    "tx_filter_indicator": test_tx_filter_indicator,
     "receive": test_receive,
     "analog": test_analog,
     "play_file": test_play_file,

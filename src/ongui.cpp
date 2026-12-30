@@ -5,6 +5,7 @@
 */
 
 #include <sstream>
+#include <fstream>
 #include <iomanip>
 #include <locale>
 #include <cmath>
@@ -235,6 +236,7 @@ void MainFrame::OnToolsRadeVersion(wxCommandEvent& event)
     m_textSync->GetParent()->Layout();
     log_info("RADE version set to %s", freedvInterface.getCurrentModeStr());
     updateTxFilter_();
+    refreshTxFilterIndicator_();
 }
 
 void MainFrame::OnToolsRadeVersionUI(wxUpdateUIEvent& event)
@@ -333,6 +335,7 @@ void MainFrame::onTxFilterCommandEnded_(bool ok, const wxString& output)
 
     bool tellUser = txFilterTellUser_;
     txFilterTellUser_ = false;
+    refreshTxFilterIndicator_();
     if (ok)
     {
         log_info("%s", (const char*)output.ToUTF8());
@@ -358,6 +361,81 @@ void MainFrame::OnToolsTxFilterUI(wxUpdateUIEvent& event)
 {
     event.Check(event.GetId() == txFilterChoice_);
     event.Enable(!wxGetApp().appConfiguration.txFilterCommand.get().IsEmpty());
+}
+
+void MainFrame::refreshTxFilterIndicator_()
+{
+    if (m_textTxFilter == nullptr) return;
+
+    // Shown only with a command to change the filter: without one, FreeDV
+    // wasn't started from its icon, and there's no filter it knows of.
+    // The command (freedv-tx-filter) notes the one in use in a file, as
+    // "wide|1k|off [MODE]"; so does the start script, and anything else
+    // that changes it (e.g. a desktop icon) goes through the command.
+    bool show = !wxGetApp().appConfiguration.txFilterCommand.get().IsEmpty();
+    wxString filter;
+    if (show)
+    {
+        wxString path;
+        if (!wxGetEnv("FREEDV_TX_FILTER_STATE", &path) || path.IsEmpty())
+        {
+            wxString dir;
+            if (!wxGetEnv("XDG_RUNTIME_DIR", &dir) || dir.IsEmpty()) dir = "/tmp";
+            path = dir + "/freedv-tx-filter.now";
+        }
+        std::ifstream file((const char*)path.mb_str());
+        std::string word;
+        if (file >> word) filter = wxString::FromUTF8(word);
+    }
+
+    bool analog = g_analog.load(std::memory_order_relaxed) != 0;
+    bool isV1 = freedvInterface.getRadeVersion() == FreeDVInterface::RadeVersion::V1;
+    wxString label;
+    wxString which;
+    if (filter == "wide")
+    {
+        label = _("BPF: Wide");
+        which = _("Wide (675-2275Hz), for RADE V1");
+    }
+    else if (filter == "1k")
+    {
+        label = _("BPF: 1k");
+        which = _("1k (981-1956Hz), for RADE V2");
+    }
+    else if (filter == "off")
+    {
+        label = _("BPF: Off");
+        which = _("Off (no filter)");
+    }
+    else
+    {
+        label = _("BPF: ?");
+        which = _("not known");
+    }
+
+    // The wrong one for the RADE version stands out.
+    bool wrong = !analog && ((isV1 && filter == "1k") || (!isV1 && filter == "wide"));
+    wxString tip = wxString::Format(_("Transmit band-pass filter in use: %s."), which);
+    if (wrong)
+    {
+        tip = wxString::Format(_("Not the transmit filter for %s!"), freedvInterface.getCurrentModeStr()) + "\n\n" + tip;
+    }
+    tip += "\n";
+    tip += _("Tools > TX Filter changes it (Auto picks the one for the mode).");
+
+    wxString state = wxString::Format("%d|%s|%d|%s", show, label, wrong, tip);
+    if (state == txFilterShown_) return;
+    txFilterShown_ = state;
+
+    m_textTxFilter->SetLabel(label);
+    m_textTxFilter->SetToolTip(tip);
+    m_textTxFilter->SetForegroundColour(wrong ? wxColour(220, 0, 0) : GetGroupBoxForegroundColour());
+    wxFont font = m_textTxFilter->GetFont();
+    font.SetWeight(wrong ? wxFONTWEIGHT_BOLD : wxFONTWEIGHT_NORMAL);
+    m_textTxFilter->SetFont(font);
+    if (m_textTxFilter->IsShown() != show) m_textTxFilter->Show(show);
+    m_textTxFilter->GetParent()->Layout();
+    m_textTxFilter->Refresh();
 }
 
 //-------------------------------------------------------------------------
