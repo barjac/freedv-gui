@@ -870,28 +870,27 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     //------------------------------
     // S/N ratio Gauge (vert. bargraph)
     //------------------------------
-    m_gaugeSNR = new wxGauge(snrBox, wxID_ANY, 45, wxDefaultPosition, wxSize(135,15), wxGA_SMOOTH);
+    m_gaugeSNR = new wxGauge(snrBox, wxID_ANY, 45, wxDefaultPosition, wxSize(135,8), wxGA_SMOOTH);
     m_gaugeSNR->SetToolTip(_("Displays signal to noise ratio in dB."));
 #if defined(__WXGTK__) && defined(HAS_GTK3)
     // See ApplyMeterGaugeColours() -- tags this gauge so its CSS rule can
     // target it specifically, without affecting any other progress bar.
     gtk_style_context_add_class(gtk_widget_get_style_context(GTK_WIDGET(m_gaugeSNR->GetHandle())), "freedv-meter");
 #endif // defined(__WXGTK__) && defined(HAS_GTK3)
-    snrBox->GetContentSizer()->Add(m_gaugeSNR, 1, wxALIGN_CENTER_HORIZONTAL|static_cast<int>(wxALL), 10);
+    snrBox->GetContentSizer()->Add(m_gaugeSNR, 0, static_cast<int>(wxEXPAND)|wxLEFT|wxRIGHT|wxTOP, 8);
 
     //------------------------------
-    // Box for S/N ratio (Numeric)
+    // S/N ratio (numeric) and the slow checkbox, on one row under the bar
     //------------------------------
+    wxBoxSizer* snrRow = new wxBoxSizer(wxHORIZONTAL);
     m_textSNR = new wxStaticText(snrBox, wxID_ANY, wxT("--"), wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE);
     m_textSNR->SetMinSize(wxSize(70,-1));
-    snrBox->GetContentSizer()->Add(m_textSNR, 0, wxALIGN_CENTER_HORIZONTAL, 1);
+    snrRow->Add(m_textSNR, 0, wxALIGN_CENTER_VERTICAL);
 
-    //------------------------------
-    // S/N ratio slow Checkbox
-    //------------------------------
     m_ckboxSNR = new wxCheckBox(snrBox, wxID_ANY, _("Slow"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     m_ckboxSNR->SetToolTip(_("Smooth but slow SNR estimation"));
-    snrBox->GetContentSizer()->Add(m_ckboxSNR, 0, wxALIGN_CENTER_HORIZONTAL, 5);
+    snrRow->Add(m_ckboxSNR, 0, wxALIGN_CENTER_VERTICAL|wxLEFT, 4);
+    snrBox->GetContentSizer()->Add(snrRow, 0, wxALIGN_CENTER_HORIZONTAL|wxTOP|wxBOTTOM, 2);
 
     leftSizer->Add(snrBox, 0, static_cast<int>(wxEXPAND)|static_cast<int>(wxALL), 2);
 
@@ -916,17 +915,25 @@ TopFrame::TopFrame(wxWindow* parent, wxWindowID id, const wxString& title, const
     wxString syncBoxToolTip = _("Shows the current FreeDV mode. Green indicates the modem is synchronised with the received signal; red indicates no sync.");
     syncBox->SetToolTip(syncBoxToolTip);
 
+    // One row: the mode on the left and, when shown, the transmit filter
+    // on the right. The first spacer centres the mode when the filter is
+    // hidden (see MainFrame::refreshTxFilterIndicator_()).
+    wxBoxSizer* syncRow = new wxBoxSizer(wxHORIZONTAL);
+    syncRow->AddStretchSpacer(1);
     m_textSync = new wxStaticText(syncBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE);
-    syncBox->GetContentSizer()->Add(m_textSync, 0, wxALIGN_CENTER_HORIZONTAL, 1);
+    syncRow->Add(m_textSync, 0, wxALIGN_CENTER_VERTICAL);
     m_textSync->Disable();
     m_textSync->SetToolTip(syncBoxToolTip);
 
-    // The transmit band-pass filter in use, under the mode (see
+    syncRow->AddStretchSpacer(1);
+
+    // The transmit band-pass filter in use, by its width (see
     // MainFrame::refreshTxFilterIndicator_()). Shown when there's a
     // command to change it, i.e. when FreeDV was started from its icon.
-    m_textTxFilter = new wxStaticText(syncBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE);
-    syncBox->GetContentSizer()->Add(m_textTxFilter, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, 2);
+    m_textTxFilter = new wxStaticText(syncBox, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxALIGN_RIGHT);
+    syncRow->Add(m_textTxFilter, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 6);
     m_textTxFilter->Hide();
+    syncBox->GetContentSizer()->Add(syncRow, 0, static_cast<int>(wxEXPAND) | wxLEFT | wxRIGHT, 4);
 
     leftSizer->Add(syncBox,0, static_cast<int>(wxALL)|static_cast<int>(wxEXPAND), 2);
 

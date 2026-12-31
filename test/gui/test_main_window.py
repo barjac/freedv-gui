@@ -574,30 +574,30 @@ def test_tx_filter_indicator():
             with freedvtest.start(settings=settings(Audio__txFilterCommand=command), env=env) as app:
                 app.wait_for_window("main")
                 # Nothing known yet: a question mark.
-                wait_for(app, "BPF: ?", wrong=False)
+                wait_for(app, "?", wrong=False)
                 app.menu("Tools/RADE Version/RADE V1")
-                wait_for(app, "BPF: Wide", wrong=False)
+                wait_for(app, "1.6kHz", wrong=False)
                 app.menu("Tools/RADE Version/RADE V2")
-                wait_for(app, "BPF: 1k", wrong=False)
+                wait_for(app, "1kHz", wrong=False)
 
                 # Changed from outside FreeDV: the wide one with V2 stands out.
                 with open(state, "w") as f:
                     f.write("wide RADEV1\n")
-                wait_for(app, "BPF: Wide", wrong=True)
+                wait_for(app, "1.6kHz", wrong=True)
 
                 # Auto with V1: wide, as it should be.
                 app.menu("Tools/RADE Version/RADE V1")
-                wait_for(app, "BPF: Wide", wrong=False)
+                wait_for(app, "1.6kHz", wrong=False)
 
                 # 1k chosen with V1 stands out; Off doesn't.
                 app.menu(narrow)
-                wait_for(app, "BPF: 1k", wrong=True)
+                wait_for(app, "1kHz", wrong=True)
                 app.menu("Tools/TX Filter/Off")
-                wait_for(app, "BPF: Off", wrong=False)
+                wait_for(app, "Off", wrong=False)
 
                 # The file gone: a question mark again.
                 os.unlink(state)
-                wait_for(app, "BPF: ?", wrong=False)
+                wait_for(app, "?", wrong=False)
                 quit_and_check_log(app)
 
             # No command: not shown.

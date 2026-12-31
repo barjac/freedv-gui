@@ -394,22 +394,22 @@ void MainFrame::refreshTxFilterIndicator_()
     wxString which;
     if (filter == "wide")
     {
-        label = _("BPF: Wide");
+        label = _("1.6kHz");
         which = _("Wide (675-2275Hz), for RADE V1");
     }
     else if (filter == "1k")
     {
-        label = _("BPF: 1k");
+        label = _("1kHz");
         which = _("1k (981-1956Hz), for RADE V2");
     }
     else if (filter == "off")
     {
-        label = _("BPF: Off");
+        label = _("Off");
         which = _("Off (no filter)");
     }
     else
     {
-        label = _("BPF: ?");
+        label = wxString("?");
         which = _("not known");
     }
 
@@ -433,7 +433,14 @@ void MainFrame::refreshTxFilterIndicator_()
     wxFont font = m_textTxFilter->GetFont();
     font.SetWeight(wrong ? wxFONTWEIGHT_BOLD : wxFONTWEIGHT_NORMAL);
     m_textTxFilter->SetFont(font);
-    if (m_textTxFilter->IsShown() != show) m_textTxFilter->Show(show);
+    if (m_textTxFilter->IsShown() != show)
+    {
+        m_textTxFilter->Show(show);
+        // Mode on the left with the filter, centred without it.
+        wxSizer* row = m_textTxFilter->GetContainingSizer();
+        if (row != nullptr) row->Show((size_t)0, !show);
+        if (syncBox != nullptr) syncBox->SetLabel(show ? _("Sync / BPF") : _("Sync"));
+    }
     m_textTxFilter->GetParent()->Layout();
     m_textTxFilter->Refresh();
 }
